@@ -2,3 +2,7 @@
 *.py text eol=lf
 *.spec text eol=lf
 *.cmd text eol=crlf
+assets/*.txt text eol=lf
+assets/KIVY-LICENSE.txt text eol=crlf
+*.md text eol=lf
+*.sha256 text eol=lf

@@ -1,0 +1,43 @@
+# Android build report
+
+Built on 16 December 2026, Tehran time, on Windows using Docker Desktop and its WSL2 Linux engine. The Ubuntu 24.04 container used the native Linux filesystem at /game. The source was mounted read-only, with a separate writable output mount for dist. No release signing identity was supplied. The artifact is a development APK signed by the local Android Debug key.
+
+| Field | Verified result |
+| --- | --- |
+| File | dist/neonclash-1.0.0-arm64-v8a-debug.apk |
+| Size | 25,692,629 bytes, 24.50 MiB |
+| SHA-256 | `0d9fa1ee59cc80f6489d1e840f2fd9341c2c2d65e318da2114a712e7747042cc` |
+| Package | games.aftergrid.neonclash |
+| Version | 1.0.0, code 102410000 |
+| Activity | org.kivy.android.PythonActivity |
+| Architecture | arm64-v8a |
+| Android SDK | Minimum 24, target and compile 36 |
+| Display | Landscape, fullscreen theme, OpenGL ES 2.0 |
+| Manifest permissions | android.permission.INTERNET and android.permission.VIBRATE |
+| Signing | APK Signature Scheme v2, one Android Debug signer |
+| Device verification | No ADB devices, configured AVD or installed emulator found. No installation or Android launch performed. |
+
+The generated manifest disables Android backup. The game uses private app storage. INTERNET is used for local sockets and VIBRATE for optional hit feedback. As documented by [Android Developers](https://developer.android.com/privacy-and-security/local-network-permission), enforcement of ACCESS_LOCAL_NETWORK begins with Android 17 for apps targeting API 37 or newer. This API 36 build does not request it. Raising the target requires reviewing that permission and adding its runtime request. Android 16 opt-in restrictions or network policy may still deny access.
+
+## Rebuild on Windows
+
+Start Docker Desktop in Linux container mode using WSL2. Run from the project root.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\build-android.ps1
+.\.venv\Scripts\python.exe -m tools.verify_apk
+Get-FileHash .\dist\neonclash-1.0.0-arm64-v8a-debug.apk -Algorithm SHA256
+```
+
+The PowerShell command was run successfully against the prepared container. The Python verification utility requires only the standard library. The first build downloads SDK and compiler packages, accepts SDK package licenses, and needs several GB of disk space. The script uses an isolated container named neonclash-build and reuses its cached SDK, NDK, native distribution, Gradle cache and debug key. It starts a stopped container if necessary. If the checkout moves, use a different build container name in the wrapper or restore the original path. A new debug key will not update a previous APK signed with another key. No signing secret is in the project or archive.
+
+Linux users with the same preinstalled SDK packages, NDK and Buildozer in an active Python environment can use `bash tools/android.sh`. The Linux script stages the source in the Linux home cache by default. SDK auto-update is disabled in the spec. tools/setup.sh and tools/sdk.sh provision the dedicated Ubuntu build container only.
+
+## Toolchain and verification
+
+- Desktop Python 3.14.4 and Kivy 2.3.2. Android Python 3.14.2, Kivy 2.3.1 and PyJNIus 1.7.0 from pinned [python-for-android](https://github.com/kivy/python-for-android/tree/58d21141f17c889bf8585f5665921d72028f8831) recipes. The two Kivy pins follow Windows wheel and Android recipe availability.
+- Buildozer 1.6.0, Cython 0.29.37 in the packaging environment, OpenJDK 17, NDK r28c, Android command-line tools 13114758, Build Tools 36.0.0 with 35.0.0 also installed, Android Gradle Plugin 8.11.0 and Gradle 8.14.3.
+- The first native build reached a wheel compatibility error during pure Python dependency installation. The host-side pip stage rejected a target-only wheel. The build now constrains charset-normalizer to 3.4.2 and chardet to 5.2.0. The stale temporary pip environment was recreated and the cached native build was reused. The final script completed successfully. Binary reproducibility across fresh Gradle, pip and signing environments has not been established.
+- apksigner verify, zipalign -c 4, aapt dump badging and unzip -tq all passed on the final build. The Python verifier also checked ELF identifiers for SDL2, Python and the entry library, Python module inclusion, the private data archive, 76 asset files and the SHA-256 digest. All permissions were verified from the packaged manifest. No installed permissions were inspected.
+- Debug builds are suitable for local testing. Release signing, physical multitouch, cutouts, audio focus, startup, thermal behavior and two-phone Wi-Fi or hotspot operation remain unverified.
+
