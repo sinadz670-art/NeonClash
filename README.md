@@ -1,19 +1,32 @@
-# NEON CLASH 1.0.0
+# NEON CLASH 1.0.1
 
 A landscape, offline tank duel for ARM64 Android and Windows. Play a bot, share one touchscreen, or host a nearby match over Wi-Fi. No accounts, ads, analytics or internet services are used in play.
 
-![Main menu](screenshots/menu.png)
+![English menu](screenshots/en/menu.png)
+![منوی فارسی](screenshots/fa/menu.png)
+
+## Language · زبان بازی
+
+The first launch of 1.0.1 asks you to choose **English** or **فارسی**, including when upgrading an existing profile. The middle button on the bottom row of every Settings tab switches immediately and saves your choice. You can also switch from a paused match. The pause menu includes a power-up guide.
+
+در اولین اجرا، زبان بازی را انتخاب کنید. برای تغییر زبان در هر زمان، به تنظیمات بروید و روی دکمهٔ وسط ردیف پایین بزنید. انتخاب شما ذخیره می‌شود. در منوی توقف بازی، راهنمای تقویت‌کننده‌ها را هم می‌بینید.
+
+برای به‌روزرسانی، نسخهٔ جدید را روی نسخهٔ قبلی نصب کنید. حذف بازی یا پاک کردن داده‌های آن، پیشرفت و نسخهٔ پشتیبان شما را هم حذف می‌کند.
+
+English and Persian players can share a LAN room. Each device displays its own language. Map geometry, pad placement and movement stay the same.
+
+[English captures](screenshots/en/) · [تصاویر فارسی](screenshots/fa/) · [APK checksums](dist/android.sha256)
 
 ## Play on Android
 
-Use the separately delivered `dist/neonclash-1.0.0-arm64-v8a-debug.apk` on an ARM64 device running Android 7.0 or later. This is a debug-signed build. Transfer it to the phone and open it with the Android package installer, or use ADB on an authorized test device.
+Use the separately delivered `dist/neonclash-1.0.1-arm64-v8a-debug.apk` on an ARM64 device running Android 7.0 or later. This is a debug-signed build. Transfer it to the phone and open it with the Android package installer, or use ADB on an authorized test device.
 
 ```powershell
-adb install -r .\dist\neonclash-1.0.0-arm64-v8a-debug.apk
+adb install -r .\dist\neonclash-1.0.1-arm64-v8a-debug.apk
 adb shell am start -n games.aftergrid.neonclash/org.kivy.android.PythonActivity
 ```
 
-No phone or emulator was available during this build. See [build verification](BUILD_REPORT.md) before distributing.
+For the supplied 1.0.0 APK, install over the existing app to keep progress. The two builds have the same package ID and debug signer. Avoid uninstalling or clearing data. No phone or emulator was available during this build. See [build verification](BUILD_REPORT.md) before distributing.
 
 ## Play on Windows
 
@@ -64,16 +77,25 @@ Repair restores armor immediately. Speed, damage, shielding, recharge and camouf
 
 All classes and arenas are available immediately. Earn XP in completed matches to open 18 paint choices and cosmetic trails and shots. Each 150 XP adds a level. Garage shows the XP needed before equipping. Statistics includes mode totals, six achievements and recent results. Shared-device progression belongs to P1. Nearby devices each record their own results.
 
-Settings → Save data keeps one optional local backup in the app’s private folder. Restoring replaces the current profile. Uninstalling or clearing app data removes the profile and backup. No broad storage access is required.
+Settings → Save data keeps one optional local backup in the app’s private folder. Restoring replaces progress and gameplay settings while keeping the active language. Uninstalling or clearing app data removes the profile and backup. No broad storage access is required.
 
 ## Development
 
+Use Python 3.14. Install the test requirements in the local virtual environment. The Persian fonts, pure Python text libraries and their licenses are already bundled. See [the localization architecture](docs/ARCHITECTURE.md#localization) for catalog and direction handling.
+
 ```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m pytest -q -m "not graphics"
 .\.venv\Scripts\python.exe -m tools.tournament 300
 .\.venv\Scripts\python.exe -m tools.lan_check
-.\.venv\Scripts\python.exe -m tools.capture
+$env:REVERSE_LAN = "1"
+.\.venv\Scripts\python.exe -m tools.lan_check
+Remove-Item Env:REVERSE_LAN
+foreach ($code in "en", "fa") {
+    $env:NEON_LANG = $code
+    .\.venv\Scripts\python.exe -m tools.capture
+}
 .\.venv\Scripts\python.exe -m tools.benchmark
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\build-android.ps1
 ```

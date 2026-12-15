@@ -15,6 +15,16 @@ main.py configures Kivy before importing the app. GameView coordinates navigatio
 
 audio.py uses SDL2 sound playback, volume groups, rate limiting and an Android focus listener. tools/sound.py synthesizes the bundled tracks and effects. The local profile is a validated schema 2 JSON file. store.py migrates schema 1 XP, writes through a flushed sibling file with os.replace, and retains a previous-good copy. Restore and backup operate in the same private directory. Earned cosmetics and achievement status are derived from XP and counters.
 
+## Localization
+
+Both catalogs in [assets/locales](../assets/locales) store logical UTF-8 strings. Use the same key and named arguments in both files. Language-specific numeric formatting is allowed. Lookup falls back to English, then the key. The localization tests compare key sets, reject duplicate keys, exercise substitutions, inspect literal calls and enumerate indexed content. Menu entries, HUD labels and LAN status codes resolve at draw time.
+
+The game uses SDL2. Kivy documents [Pango-only direction support](https://kivy.org/doc/stable/api-kivy.core.text.html#kivy.core.text.LabelBase.base_direction). The UI wraps logical lines by measured texture width, shapes Persian with Arabic Reshaper, then applies python-bidi to each line. Temporary LTR markers preserve technical tokens and numbers. Persian uses local Vazirmatn Medium and Bold, including the joined forms needed by the SDL2 renderer. The ZIP importer reads the three local wheels directly.
+
+Each draw selects the current profile language. Only Persian menus reflect the canvas and corresponding hit regions. Text, logos, checkmarks, keypad order, preview maps and thumbnails keep their orientation. Play uses the original world transform and touch layout. The HUD positions text within each player's existing region.
+
+Schema 2 adds an optional language value of en or fa. An absent or unknown choice opens the selector after the splash. Resetting controls and restoring a backup keep the current choice. The host and guest exchange the same version 1 numeric IDs and state arrays as before. Neither the language nor the displayed names enter the network stream.
+
 ## Nearby protocol 1
 
 lan.py owns UDP and TCP sockets on a worker thread and passes messages through bounded queues. A discovery probe asks for available hosts. TCP uses NODELAY and newline-delimited UTF-8 JSON with a 16 KiB frame limit. The initial handshake exchanges protocol version, a host session identifier and a guest-generated random reconnect key. Subsequent envelopes carry session, sequence, timestamp, echo and payload. Heartbeats continue during quiet periods. A 100-frame-per-second limit, sequence checks, socket deadlines and validation bound inbound work. The key prevents accidental session replacement during a dropped connection. It provides no encryption or protection against a network observer.

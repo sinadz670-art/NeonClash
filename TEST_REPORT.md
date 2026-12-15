@@ -1,6 +1,30 @@
 # NEON CLASH verification
 
-## Results
+## 1.0.1 · 16 December 2026
+
+Windows Python 3.14.4, Kivy 2.3.2, SDL2 text and NVIDIA OpenGL. The full suite passed **87 tests** in 8.53 seconds, including the original 72. The overlapping headless run passed 79 in 6.99 seconds with eight graphics tests deselected.
+
+| Check | Observed result |
+| --- | --- |
+| Catalogs | 320 keys in each language. Matching argument names, successful substitutions, English fallback, indexed labels and literal lookups checked. |
+| Typography | Both Vazirmatn fonts contain visible outlines for the checked Persian output. Tests cover joining, half-spaces, ezafe, logical wrapping, percentages, mixed Latin text, IPv4 and times. |
+| Interaction | Kivy touch dispatch selected Persian on first use and toggled both directions in Settings. Reopening the store retained the selection. Reflected menu and keypad hit targets worked. Switching from pause preserved positions, control zones and camera origin. |
+| Save upgrade | The store extracted from 1.0.0 created a test profile and backup. The extracted 1.0.1 store retained 981 XP, all six badges, history, loadout, counters and settings through language selection, reload and restore. This exercised packaged Python code on Windows. |
+| LAN | Two separate graphical loopback clients completed a match and started match 2 in each language pairing. With the English host, both recorded 1–0 at tick 533. With the Persian host, both recorded 1–0 at tick 554. Protocol tests also checked unchanged snapshot bytes across switches. |
+| Simulation | The new 300-match seeded run matched every saved 1.0.0 tournament row. It took 10.035 seconds for 243,311 ticks with one draw. |
+
+Ruff's F checks passed. The broader style scan reports 38 findings across the project, including import ordering, exception handling and style suggestions.
+
+### Visual review
+
+The [Persian](screenshots/fa/) and [English](screenshots/en/) folders contain 28 actual Kivy canvas exports each at 1280×720. The sets cover launch, menus, configuration, maps, tanks, garage, all Settings tabs, confirmation, statistics, history, nearby discovery and lobby, solo, shared, tutorial, pause, pickups, results and connected host and guest screens.
+
+1. The first review found mirrored checkmarks, an orphaned line in the Persian controls instructions, and an incorrect discovery failure when no room was open on Windows. Corrected the icon orientation and help copy, preserved the keypad order, handled UDP resets and rechecked discovery and IP entry.
+2. The next review led to a wider Persian mode selector, explicit win targets, better spacing for result labels, preserved ezafe and aligned HUD text within each player's side. Re-exported the scenes and inspected the final text, punctuation, map labels, percentages and connected client screens. Also checked Persian gameplay and menu at 1200×540.
+
+The screenshots and LAN runs used desktop Kivy. Android installation, startup, cutouts, physical multitouch, device-specific text rendering and two phones on a real network remain unverified. No connected device or configured emulator was available. See the [APK checks](BUILD_REPORT.md).
+
+## Historical 1.0.0 results
 
 The final Windows run of `python -m pytest -q` passed **72 tests, 0 failures** in 6.96 seconds. A separate `python -m pytest -q -m "not graphics"` run passed 68 headless tests in 6.06 seconds with four graphics tests deselected. These counts overlap.
 
