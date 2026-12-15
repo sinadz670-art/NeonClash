@@ -1,0 +1,8 @@
+charset-normalizer==3.4.2
+chardet==5.2.0
+certifi==2026.11.20
+idna==3.22
+requests==2.34.2
+urllib3==2.8.1
+six==1.17.0
+filetype==1.2.0
