@@ -115,13 +115,19 @@ def test_discovery_and_incompatible_version():
 def guest_worker(p, queue):
     guest = Room(False, "127.0.0.1", loadout=[2, 0, 0, 0], port=p)
     guest.ready[1] = True
-    bot = Bot(1, 2)
+    last_game = None
     seen = 0
     try:
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
             game = guest.game
+            if game is not last_game:
+                bot = Bot(1, 2)
+                last_game = game
             cmd = bot(game) if game else Command()
+            # Exercise firing across the link even before line of sight opens.
+            if game and game.phase == "live" and game.elapsed < 1.5:
+                cmd = Command(-1, 0, -1, 0, True)
             guest.update(0.01, cmd)
             game = guest.game
             if game and game.phase == "done" and seen != guest.serial:
@@ -159,7 +165,8 @@ def test_two_process_match_reconnect_and_rematch():
             game = host.game
             if game and host.running and game.phase != "done":
                 for _ in range(6):
-                    host.step(bot(game))
+                    cmd = Command(1, 0, 1, 0, True) if game.elapsed < 1.5 else bot(game)
+                    host.step(cmd)
                 if not cut and game.tick > 225:
                     key = host.link.owner
                     cut = True

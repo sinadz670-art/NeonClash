@@ -276,7 +276,7 @@ class Link:
                         self.owner = None
                     else:
                         self.stop.set()
-                    break
+                    return
                 if obj is not None:
                     put(self.inbox, obj)
             if host and self.owner is None:
@@ -284,5 +284,12 @@ class Link:
         if self.stop.is_set():
             try:
                 s.sendall(encode([self.sid, sent + 1, 0, echo, "close"]))
+                # Drain queued peer traffic before releasing the TCP socket. Closing
+                # with unread data can reset the stream and lose the final message.
+                s.shutdown(socket.SHUT_WR)
+                s.settimeout(0.25)
+                end = time.monotonic() + 0.25
+                while time.monotonic() < end and s.recv(MAX):
+                    pass
             except OSError:
                 pass
