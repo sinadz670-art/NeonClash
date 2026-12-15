@@ -3,6 +3,7 @@ from random import uniform
 
 from kivy.graphics import PopMatrix, PushMatrix, Scale, Translate
 
+from .i18n import rtl, tr
 from .content import ITEMS, PALETTE, SPAWNS
 from .draw import (
     BG,
@@ -64,7 +65,7 @@ def draw_pickup(x, y, i, time):
     shine(x, y, 47 + 5 * sin(time * 3), color, 0.47)
     disc(x, y, 19, BG)
     ring(x, y, 19 + sin(time * 4), color, 1.4)
-    icon(ITEMS[i].lower(), x, y, 24, color)
+    icon(("repair", "boost", "power", "shield", "recharge", "cloak")[i], x, y, 24, color)
 
 
 class ArenaView:
@@ -171,7 +172,7 @@ class ArenaView:
                 if t.flag:
                     icon("flag", x, yy, 24, PALETTE[1 - i])
                 else:
-                    text("P" + str(i + 1), x, yy, 14, c, "center", True)
+                    text(tr("hud.tag", n=i + 1), x, yy, 14, c, "center", True)
                     if i == 0:
                         line([(x - 6, yy - 7), (x, yy - 11), (x + 6, yy - 7)], c, 1.4)
                     else:
@@ -182,53 +183,91 @@ class ArenaView:
         if m.phase in ("count", "round"):
             panel(477, 285, 326, 120, BG, BLUE, 0.95)
             if m.phase == "count":
-                text("ROUND  " + str(m.round), 640, 372, 21, MUTED, "center", True)
+                text(tr("hud.round", n=m.round), 640, 372, 21, MUTED, "center", True)
                 text(max(1, ceil(m.wait)), 640, 323, 55, FG, "center", True)
             else:
-                text("ROUND OVER", 640, 362, 26, FG, "center", True)
+                text(tr("hud.end"), 640, 362, 26, FG, "center", True)
                 text(f"{m.score[0]}    /    {m.score[1]}", 640, 316, 32, BLUE, "center", True)
         if self.room and not self.room.running:
             panel(333, 290, 614, 102, BG, RED)
-            text(self.room.link.status + "  /  Match on hold", 640, 341, 23, FG, "center", True, 562)
+            text(
+                tr("hud.hold", state=tr(self.room.link.status_key)),
+                640,
+                341,
+                23,
+                FG,
+                "center",
+                True,
+                562,
+            )
         if self.training:
-            prompt = (
-                "Move with the left stick or WASD",
-                "Drag the aim stick or click to shoot",
-                "Hit the red practice tank",
-                "Tap the lightning button or press E",
-                "Drive over the glowing pickup",
-                "Training complete",
-            )[self.lesson]
+            prompt = tr(f"tutorial.{self.lesson}")
             panel(320, 6, 640, 56, SURFACE, LIME)
-            text(f"{min(self.lesson + 1, 5)} / 5     {prompt}", 640, 34, 21, LIME, "center", True, 605)
+            text(
+                tr("tutorial.step", n=min(self.lesson + 1, 5), prompt=prompt),
+                640,
+                34,
+                21,
+                LIME,
+                "center",
+                True,
+                605,
+            )
         elif self.mode == 1:
-            text("P1    /    MOVE + AIM", 250, 36, 17, BLUE, "center", True)
-            text("P2    /    MOVE + AIM", 1030, 36, 17, RED, "center", True)
+            text(tr("hud.controls", n=1), 250, 36, 17, BLUE, "center", True)
+            text(tr("hud.controls", n=2), 1030, 36, 17, RED, "center", True)
         elif self.room:
-            text(f"{self.room.link.rtt} ms    /    LAN", 640, 26, 18, LIME, "center", True)
+            text(tr("hud.ping", n=self.room.link.rtt), 640, 26, 18, LIME, "center", True)
         else:
-            text(m.map.name.upper(), 640, 26, 17, MUTED, "center", True)
+            text(tr(m.map.name).upper(), 640, 26, 17, MUTED, "center", True)
 
     def hud(self):
         m = self.game
         for i, t in enumerate(m.players):
             x = (47, 824)[i]
             c = PALETTE[i]
-            text(f"P{i + 1}    {t.spec.name.upper()}", x, 688, 22, c, bold=True)
-            text(f"{t.hp} / {t.spec.hp}", x + 405, 688, 20, FG, "right", True)
+            text(
+                tr("hud.player", n=i + 1, tank=tr(t.spec.name).upper()),
+                x + 405 if rtl() else x,
+                688,
+                22,
+                c,
+                "right" if rtl() else "left",
+                bold=True,
+                cap=166,
+            )
+            text(
+                f"{t.hp} / {t.spec.hp}",
+                x if rtl() else x + 405,
+                688,
+                20,
+                FG,
+                "left" if rtl() else "right",
+                True,
+                103,
+            )
             meter(x, 656, 405, 12, t.hp / t.spec.hp, c)
             for j in range(1, 10):
                 rect(x + 40.5 * j, 656, 2, 12, BG)
             if t.ttl or t.active or not t.hp:
-                label = "RESPAWN" if not t.hp else ITEMS[t.buff] if t.ttl else t.spec.ability
+                label = "hud.respawn" if not t.hp else ITEMS[t.buff] if t.ttl else t.spec.ability
                 life = t.dead if not t.hp else t.ttl or t.active
-                text(f"{label.upper()}  {life:.1f}s", x + 235, 688, 16, LIME, "center", True, 119)
+                text(
+                    tr("hud.status", label=tr(label).upper(), sec=life),
+                    x + (170 if rtl() else 235),
+                    688,
+                    16,
+                    LIME,
+                    "center",
+                    True,
+                    119,
+                )
         text(m.score[0], 496, 680, 42, BLUE, "center", True)
         text(m.score[1], 782, 680, 42, RED, "center", True)
         secs = ceil(max(0, m.left))
         text(f"{secs // 60:02d}:{secs % 60:02d}", 640, 688, 34, FG if secs > 10 else RED, "center", True)
         text(
-            "OVERTIME" if m.ot else "ROUND  " + str(m.round),
+            tr("hud.extra") if m.ot else tr("hud.round", n=m.round),
             640,
             657,
             15,
@@ -262,13 +301,14 @@ class ArenaView:
                     ring(x, y, r - 6, FG, 2.2, 0.85, 1 - t.reload / t.spec.delay)
                 if self.mode != 1 and not active:
                     text(
-                        "MOVE" if name == "move" else "AIM  /  FIRE",
+                        tr("hud.move") if name == "move" else tr("hud.fire"),
                         x,
                         y - r - 21,
                         16,
                         MUTED,
                         "center",
                         True,
+                        141,
                     )
             else:
                 special = name == "special"
@@ -281,7 +321,7 @@ class ArenaView:
                     icon(name, x, y, r * 0.86, LIME if special else c)
                 if self.mode != 1:
                     text(
-                        t.spec.ability.upper() if special else "MINE",
+                        tr(t.spec.ability).upper() if special else tr("hud.mine"),
                         x,
                         y - r - 18,
                         16,

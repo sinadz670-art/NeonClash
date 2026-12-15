@@ -6,3 +6,6 @@ assets/*.txt text eol=lf
 assets/KIVY-LICENSE.txt text eol=crlf
 *.md text eol=lf
 *.sha256 text eol=lf
+*.whl binary
+assets/locales/*.json text eol=lf
+dist/SHA256SUMS.txt export-ignore

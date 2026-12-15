@@ -20,6 +20,8 @@ def check(role):
             self.start = monotonic()
             self.caps = set()
             v = self.view
+            language = ("fa" if host else "en") if os.getenv("REVERSE_LAN") else ("en" if host else "fa")
+            v.set_language(language)
             v.menu()
             v.choose(2)
             v.audio.mute()
@@ -46,6 +48,10 @@ def check(role):
                 return
             self.caps.add(name)
             self.view.draw_scene()
+            from neon_clash.i18n import rtl, tr, lookup
+
+            language = self.view.data["language"]
+            assert rtl() == (language == "fa") and tr("lobby.title") == lookup(language, "lobby.title")
             self.view.export_to_png(".work/" + role + "-" + name + ".png")
 
         def verify(self, dt):

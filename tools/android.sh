@@ -12,7 +12,7 @@ if [[ -d /opt/p4a/pythonforandroid ]]; then
 fi
 export PIP_CONSTRAINT="$root/tools/constraint.txt"
 buildozer android debug
-apk=neonclash-1.0.0-arm64-v8a-debug.apk
+apk=neonclash-1.0.1-arm64-v8a-debug.apk
 sdk=${ANDROIDSDK:-$HOME/.buildozer/android/platform/android-sdk}
 tools="$sdk/build-tools/36.0.0"
 "$tools/apksigner" verify --verbose "bin/$apk"
@@ -21,5 +21,5 @@ tools="$sdk/build-tools/36.0.0"
 unzip -tq "bin/$apk"
 cp "bin/$apk" "$out/"
 cd "$out"
-sha256sum "$apk" > android.sha256
+sha256sum *.apk > android.sha256
 

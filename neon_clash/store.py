@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-MODES = ("Solo", "Shared", "Nearby")
+MODES = tuple(f"mode.{i}" for i in range(3))
 DEFAULTS = dict(
     master=80,
     music=45,
@@ -31,7 +31,7 @@ OPTIONS = dict(
     size=(80, 90, 100, 110, 120),
     dead=(5, 10, 15, 20, 25),
 )
-BADGES = ("First duel", "Winner", "Sharpshooter", "Collector", "Veteran", "Linked")
+BADGES = tuple(f"badge.{i}" for i in range(6))
 
 
 def count(v, cap=10**9):
@@ -82,7 +82,16 @@ def profile(data):
     xp = count(data.get("xp"))
     if cost(kit) > xp:
         kit[1:] = [0] * 3
-    return dict(version=2, settings=settings, xp=xp, kit=kit, stats=stats, history=history)
+    language = data.get("language")
+    return dict(
+        version=2,
+        language=language if language in ("fa", "en") else None,
+        settings=settings,
+        xp=xp,
+        kit=kit,
+        stats=stats,
+        history=history,
+    )
 
 
 def cost(kit):
@@ -133,6 +142,7 @@ class Store:
             saved = self.read(path)
             if not saved:
                 return False
+            saved["language"] = self.data["language"] or saved["language"]
             self.data = saved
             return self.save()
         try:

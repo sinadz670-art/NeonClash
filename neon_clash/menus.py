@@ -28,11 +28,15 @@ from .draw import (
     tank,
     text,
 )
+from . import __version__
+from .i18n import lookup, tr, mirrored
 from .store import cost
 
 
 class Menus:
     def hit(self, x, y, w, h, action):
+        if mirrored():
+            x = 1280 - x - w
         self.targets.append((x, y, w, h, action))
         return self.pressed and self.pressed[0] == x and self.pressed[1] == y
 
@@ -80,7 +84,7 @@ class Menus:
             shine(100, 60, 550, "173558", 0.32)
             for i in range(-7, 18):
                 line([(i * 100 - g, 0), (i * 100 - g + 330, 720)], "396289", 0.7, 0.14)
-        if self.page != "results":
+        if self.page not in ("results", "language"):
             for i in range(3):
                 rect(55 + 9 * i, 616, 5, 4, BLUE)
             line([(90, 618), (1224, 618)], EDGE, 0.8)
@@ -90,6 +94,27 @@ class Menus:
         self.button(54, 640, 64, 57, "", self.back, symbol="back")
         text(title.upper(), 144, 667, 38, FG, bold=True)
         text(subtitle.upper(), 1224, 666, 19, MUTED, "right", True, 510)
+
+    def language_screen(self):
+        self.bg()
+        width = 1280 + 2 * self.gutter
+        pic("hero", -self.gutter, 360 - width * 9 / 32, width, width * 9 / 16, a=0.28)
+        shine(640, 500, 450, BLUE, 0.18)
+        pic("logo", 448, 455, 384, 143)
+        for code, x in (("en", 146), ("fa", 656)):
+            panel(x, 150, 478, 265, SURFACE, EDGE)
+            text(lookup(code, "language.title"), x + 239, 363, 28, FG, "center", True, 438)
+            self.button(
+                x + 34,
+                224,
+                410,
+                91,
+                lookup(code, "language.name"),
+                lambda lang=code: self.set_language(lang),
+                "primary",
+                size=32,
+            )
+            text(lookup(code, "language.help"), x + 239, 184, 19, MUTED, "center", cap=438)
 
     def home(self):
         g = self.gutter
@@ -109,21 +134,21 @@ class Menus:
         xp = self.data["xp"]
         panel(64, 632, 58, 55, PANEL, BLUE)
         icon("rank", 93, 658, 34, BLUE)
-        text(f"LEVEL  {xp // 150 + 1:02d}", 140, 672, 20, FG, bold=True)
-        text(f"{xp % 150} / 150 XP", 389, 669, 16, MUTED, "right", True)
+        text(tr("home.level", n=xp // 150 + 1), 140, 672, 20, FG, bold=True, cap=115)
+        text(tr("home.xp", n=xp % 150), 389, 669, 16, MUTED, "right", True)
         meter(140, 643, 249, 6, xp % 150 / 150, LIME)
         self.button(1147, 626, 68, 62, "", lambda: self.settings("home"), symbol="gear")
         pic("logo", 65, 426, 415, 155)
         for j, (label, desc, symbol) in enumerate(
             (
-                ("SOLO BATTLE", "Against AI", "solo"),
-                ("TWO PLAYERS", "Same device", "dual"),
-                ("NEARBY", "Wi-Fi or hotspot", "lan"),
+                (tr("home.solo"), tr("home.ai"), "solo"),
+                (tr("home.shared"), tr("home.device"), "dual"),
+                (tr("home.nearby"), tr("home.network"), "lan"),
             )
         ):
             x = 65
             y = 305 - j * 100
-            w = 413
+            w = 446 if mirrored() else 413
             h = 86
             down = self.hit(x, y, w, h, lambda j=j: self.choose(j))
             if down:
@@ -144,16 +169,16 @@ class Menus:
             col = DARK if primary else FG
             icon(symbol, x + 47, y + 43, 40, DARK if primary else BLUE)
             rect(x + 89, y + 18, 1, 50, "2596B3" if primary else EDGE)
-            text(label, x + 112, y + 55, 28, col, bold=True)
-            text(desc, x + 112, y + 25, 19, "16485B" if primary else "AEC1D4")
+            text(label, x + 112, y + 55, 28, col, bold=True, cap=w - 168)
+            text(desc, x + 112, y + 25, 19, "16485B" if primary else "AEC1D4", cap=250)
             icon("next", x + w - 34, y + 43, 22, col)
         rect(-g, 0, 1280 + 2 * g, 77, BG, 0.92)
         line([(-g, 77), (1280 + g, 77)], EDGE, 0.8)
         for i, (name, ico, fn) in enumerate(
             (
-                ("GARAGE", "garage", self.garage),
-                ("HOW TO PLAY", "book", self.tutorial),
-                ("STATISTICS", "stats", self.stats),
+                (tr("home.garage"), "garage", self.garage),
+                (tr("home.tutorial"), "book", self.tutorial),
+                (tr("home.stats"), "stats", self.stats),
             )
         ):
             x = (65, 267, 522)[i]
@@ -163,8 +188,8 @@ class Menus:
             if i < 2:
                 rect(x + (176 if not i else 226), 24, 1, 30, EDGE)
         disc(1010, 38, 4, LIME)
-        text("OFFLINE", 1025, 38, 16, LIME, bold=True)
-        text("V 1.0.0", 1214, 38, 16, MUTED, "right", True)
+        text(tr("home.offline"), 1025, 38, 16, LIME, bold=True)
+        text(tr("home.version", version=__version__), 1214, 38, 16, MUTED, "right", True)
 
     def splash(self):
         rect(-self.gutter, 0, 1280 + self.gutter * 2, 720, BG)
@@ -175,7 +200,9 @@ class Menus:
         meter(480, 180, 320, 3, min(1, self.since / 1.35), BLUE)
 
     def configure(self):
-        self.header(("Solo Battle", "Two Players", "Create Room")[self.mode], "Match setup")
+        self.header(
+            (tr("setup.solo"), tr("setup.shared"), tr("setup.host"))[self.mode], tr("setup.title")
+        )
         r = self.rules
         for j, name in enumerate(RULES):
             self.button(
@@ -183,17 +210,12 @@ class Menus:
                 533,
                 282,
                 63,
-                name,
+                tr(name),
                 lambda j=j: setattr(r, "kind", j),
                 "on" if r.kind == j else "",
             )
-        info = (
-            "Win rounds by knockout or highest health percentage.",
-            "Most knockouts before time runs out wins.",
-            "Survive a shrinking safe zone. Last tank wins the round.",
-            "Take the rival flag back to your base. A knockout resets it.",
-        )[r.kind]
-        text(info, 57, 500, 21, MUTED)
+        info = tr(f"rule.help.{r.kind}")
+        text(info, 57, 500, 21, MUTED, cap=1166)
         panel(55, 130, 565, 334)
 
         def row(y, name, label, fn):
@@ -201,65 +223,82 @@ class Menus:
             self.button(282, y - 30, 313, 60, label, fn, "on", size=23)
 
         if self.mode == 0:
-            row(418, "AI LEVEL", LEVELS[r.level], lambda: setattr(r, "level", (r.level + 1) % 4))
+            row(
+                418,
+                tr("setup.level"),
+                tr(LEVELS[r.level]),
+                lambda: setattr(r, "level", (r.level + 1) % 4),
+            )
         else:
             row(
                 418,
-                "CONTROLS",
-                ("Face to face" if self.cfg["orientation"] else "Mirrored")
+                tr("setup.controls"),
+                (tr("settings.face") if self.cfg["orientation"] else tr("settings.mirror"))
                 if self.mode == 1
-                else "Local Wi-Fi",
+                else tr("setup.wifi"),
                 lambda: self.settings("configure"),
             )
         row(
             340,
-            "DURATION",
-            f"{r.seconds} seconds",
+            tr("setup.duration"),
+            tr("setup.seconds", n=r.seconds),
             lambda: self.cycle_rule("seconds", [30, 60, 90, 120, 180, 300]),
         )
         if r.kind == 1:
-            text("Unlimited knockouts", 439, 261, 22, FG, "center", True)
+            text(tr("setup.unlimited"), 439, 261, 22, FG, "center", True)
         else:
             label = (
-                f"Best of {r.target * 2 - 1}"
+                tr("setup.best", n=r.target * 2 - 1, wins=r.target)
                 if r.kind != 3 and r.target in (2, 3, 4)
-                else f"First to {r.target}"
+                else tr("setup.first", n=r.target)
             )
-            row(261, "TARGET", label, lambda: self.cycle_rule("target", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]))
+            row(
+                261,
+                tr("setup.target"),
+                label,
+                lambda: self.cycle_rule("target", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
+            )
         row(
             182,
-            "POWER-UPS",
-            "Enabled" if r.pickups else "Disabled",
+            tr("setup.items"),
+            tr("setup.enabled") if r.pickups else tr("setup.disabled"),
             lambda: setattr(r, "pickups", not r.pickups),
         )
         panel(646, 130, 578, 334)
         pic(f"map{r.arena}", 665, 193, 540, 255)
-        text("Random arena" if self.random_map else MAPS[r.arena].name, 669, 161, 24, FG, bold=True)
-        self.button(1020, 137, 187, 49, "CHANGE", self.arenas, "on", size=18)
-        text("Tap a rule to cycle options", 55, 67, 19, MUTED)
-        self.button(848, 30, 376, 74, "SELECT TANK", self.select, "primary", "next", 25)
+        text(
+            tr("setup.random") if self.random_map else tr(MAPS[r.arena].name),
+            669,
+            161,
+            24,
+            FG,
+            bold=True,
+        )
+        self.button(1020, 137, 187, 49, tr("setup.change"), self.arenas, "on", size=18)
+        text(tr("setup.tip"), 55, 67, 19, MUTED)
+        self.button(848, 30, 376, 74, tr("setup.select"), self.select, "primary", "next", 25)
 
     def arena_screen(self):
-        self.header("Arenas", "Select battlefield")
+        self.header(tr("maps.title"), tr("maps.subtitle"))
         i = self.preview
         m = MAPS[i]
         pic(f"map{i}", 55, 225, 681, 354)
-        text(m.name.upper(), 55, 186, 33, m.tint, bold=True)
-        text("1000  x  520", 736, 186, 20, MUTED, "right", True)
-        text(m.info, 55, 145, 21, FG, cap=680)
+        text(tr(m.name).upper(), 55, 186, 33, m.tint, bold=True)
+        text(tr("maps.size"), 736, 186, 20, MUTED, "right", True)
+        text(tr(m.info), 55, 145, 21, FG, cap=680)
         for j, item in enumerate(MAPS):
             x = 767 + (j % 2) * 234
             y = 501 - 92 * (j // 2)
             selected = not self.preview_random and j == i
             self.button(x, y, 222, 81, "", lambda j=j: self.preview_map(j), "on" if selected else "")
             pic(f"thumb{j}", x + 9, y + 18, 75, 44)
-            text(item.name, x + 95, y + 40, 18, BLUE if selected else FG, bold=True, cap=118)
+            text(tr(item.name), x + 95, y + 40, 18, BLUE if selected else FG, bold=True, cap=118)
         self.button(
             55,
             30,
             320,
             74,
-            "RANDOM ARENA",
+            tr("maps.random"),
             lambda: setattr(self, "preview_random", True),
             "on" if self.preview_random else "",
         )
@@ -268,7 +307,7 @@ class Menus:
             30,
             376,
             74,
-            "USE RANDOM" if self.preview_random else "USE ARENA",
+            tr("maps.use_random") if self.preview_random else tr("maps.use"),
             self.use_map,
             "primary",
             "check",
@@ -282,12 +321,16 @@ class Menus:
         s = FLEET[i]
         col = PALETTE[p]
         self.header(
-            "Garage" if garage else "Select tank",
-            f"{self.data['xp']} XP   /   COSMETICS"
+            tr("garage.title") if garage else tr("tank.title"),
+            tr("garage.subtitle", xp=self.data["xp"])
             if garage
-            else ("Guest" if self.joining else f"Player {p + 1}")
+            else (tr("role.guest") if self.joining else tr("role.player", n=p + 1))
             + "   /   "
-            + ("HOST" if self.mode == 2 and not self.joining else RULES[self.rules.kind]),
+            + (
+                tr("role.host_caps")
+                if self.mode == 2 and not self.joining
+                else tr(RULES[self.rules.kind])
+            ),
         )
         panel(55, 228, 580, 357, SURFACE, EDGE)
         t = self.time if not self.cfg["motion"] else 0
@@ -309,8 +352,8 @@ class Menus:
                 lambda sign=sign: self.pick((i + sign) % 6),
                 symbol="next" if sign > 0 else "back",
             )
-        text(s.name.upper(), 680, 555, 46, col, bold=True)
-        text(s.weapon.upper(), 1220, 551, 21, MUTED, "right", True)
+        text(tr(s.name).upper(), 680, 555, 46, col, bold=True)
+        text(tr(s.weapon).upper(), 1220, 551, 21, MUTED, "right", True)
         if garage:
             for j, hue in enumerate(PAINT):
                 x = 677 + j % 9 * 61
@@ -327,13 +370,13 @@ class Menus:
                 )
                 if kit[1] == j:
                     icon("check", x + 26, y + 25, 22, DARK)
-            text(SKINS[kit[1]], 680, 376, 23, FG, bold=True)
+            text(tr(SKINS[kit[1]]), 680, 376, 23, FG, bold=True)
             self.button(
                 680,
                 290,
                 258,
                 60,
-                "Trail   /   " + TRAILS[kit[2]],
+                tr("garage.trail", name=tr(TRAILS[kit[2]])),
                 lambda: kit.__setitem__(2, (kit[2] + 1) % 3),
                 size=20,
             )
@@ -342,7 +385,7 @@ class Menus:
                 290,
                 263,
                 60,
-                "Shot   /   " + ROUNDS[kit[3]],
+                tr("garage.shot", name=tr(ROUNDS[kit[3]])),
                 lambda: kit.__setitem__(3, (kit[3] + 1) % 3),
                 size=20,
             )
@@ -357,15 +400,15 @@ class Menus:
             shine(1088, 254, 35, (col, GOLD, LIME)[kit[3]])
             disc(1088, 254, 6 + kit[3] * 2, (col, GOLD, LIME)[kit[3]])
         else:
-            text(s.ability.upper(), 681, 498, 26, FG, bold=True)
-            text(f"{s.recharge}s cooldown", 1223, 498, 19, LIME, "right", True)
-            text(s.summary, 681, 462, 21, MUTED)
+            text(tr(s.ability).upper(), 681, 498, 26, FG, bold=True)
+            text(tr("tank.cooldown", n=s.recharge), 1223, 498, 19, LIME, "right", True)
+            text(tr(s.summary), 681, 462, 21, MUTED, cap=540)
             for j, (label, v, mx) in enumerate(
                 (
-                    ("Armor", s.hp, 155),
-                    ("Speed", s.speed, 215),
-                    ("Damage", s.damage, 36),
-                    ("Shots / sec", round(1 / s.delay, 1), 4.5),
+                    (tr("tank.health"), s.hp, 155),
+                    (tr("tank.speed"), s.speed, 215),
+                    (tr("tank.damage"), s.damage, 36),
+                    (tr("tank.rate"), round(1 / s.delay, 1), 4.5),
                 )
             ):
                 y = 410 - j * 51
@@ -378,15 +421,15 @@ class Menus:
             x = 55 + j * 197
             self.button(x, 122, 184, 82, "", lambda j=j: self.pick(j), "on" if i == j else "")
             tank(j, p, x + 41, 163, 80, 0.4, 0.4, kit[1])
-            text(other.name, x + 82, 162, 20, FG, bold=True, cap=96)
+            text(tr(other.name), x + 82, 162, 20, FG, bold=True, cap=96)
         locked = garage and cost(kit) > self.data["xp"]
         text(
-            (f"Unlock selection at {cost(kit)} XP" if locked else "Paint and effects are cosmetic")
+            (tr("garage.unlock", xp=cost(kit)) if locked else tr("garage.hint"))
             if garage
             else (
-                MAPS[self.rules.arena].name + "   /   " + RULES[self.rules.kind]
+                tr(MAPS[self.rules.arena].name) + "   /   " + tr(RULES[self.rules.kind])
                 if not self.joining
-                else "Connect to a nearby host"
+                else tr("tank.connect")
             ),
             55,
             64,
@@ -394,16 +437,16 @@ class Menus:
             MUTED,
         )
         label = (
-            "EQUIP"
+            tr("garage.equip")
             if garage
             else (
-                "FIND ROOM"
+                tr("tank.find")
                 if self.joining
-                else "CREATE ROOM"
+                else tr("lan.create")
                 if self.mode == 2
-                else "PLAYER 2"
+                else tr("tank.p2")
                 if self.mode == 1 and not p
-                else "START MATCH"
+                else tr("match.start")
             )
         )
         self.button(
@@ -411,7 +454,7 @@ class Menus:
             30,
             375,
             74,
-            "LOCKED" if locked else label,
+            tr("garage.locked") if locked else label,
             None if locked else self.confirm_kit,
             "primary",
             "check" if garage else "next",

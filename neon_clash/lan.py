@@ -78,11 +78,18 @@ def addresses():
 
 
 class Link:
+    @property
+    def status(self):
+        """Legacy English diagnostic. Render status_key in the UI."""
+        from .i18n import lookup
+
+        return lookup("en", self.status_key)
+
     def __init__(self, role, ip="", port=PORT):
         self.role = role
         self.ip = ip
         self.port = port
-        self.status = "Opening room" if role == "host" else "Connecting"
+        self.status_key = "net.open" if role == "host" else "net.connecting"
         self.ips = []
         self.found = {}
         self.connected = False
@@ -113,11 +120,7 @@ class Link:
             else:
                 self.join()
         except ERRORS as e:
-            self.status = (
-                "LAN access denied"
-                if isinstance(e, PermissionError)
-                else "Cannot open room. Check Wi-Fi and port."
-            )
+            self.status_key = "net.denied" if isinstance(e, PermissionError) else "net.error"
         finally:
             self.connected = False
 
@@ -125,7 +128,7 @@ class Link:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
             udp.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
             udp.settimeout(0.2)
-            self.status = "Searching nearby"
+            self.status_key = "net.scan"
             last = 0
             while not self.stop.is_set():
                 now = time.monotonic()
@@ -141,7 +144,8 @@ class Link:
                     data, addr = udp.recvfrom(64)
                     if data == OFFER and valid_ip(addr[0]) and len(self.found) < 12:
                         self.found[addr[0]] = now
-                except TimeoutError:
+                except (TimeoutError, ConnectionResetError):
+                    # Windows reports a closed UDP probe port via recvfrom.
                     pass
 
     def host(self):
@@ -150,7 +154,7 @@ class Link:
             server.bind(("", self.port))
             server.listen(2)
             udp.bind(("", self.port))
-            self.status = "Waiting for guest"
+            self.status_key = "net.waiting"
             self.ips = addresses()
             refresh = time.monotonic() + 6
             while not self.stop.is_set():
@@ -175,11 +179,11 @@ class Link:
                         except ERRORS:
                             pass
                         self.connected = False
-                        self.status = "Guest disconnected" if self.owner else "Waiting for guest"
+                        self.status_key = "net.dropped" if self.owner else "net.waiting"
 
     def join(self):
         if not valid_ip(self.ip):
-            self.status = "Enter a local IPv4 address"
+            self.status_key = "net.invalid"
             return
         while not self.stop.is_set():
             try:
@@ -187,14 +191,14 @@ class Link:
                     self.session(conn, False)
             except ERRORS as e:
                 if isinstance(e, PermissionError):
-                    self.status = "LAN access denied"
+                    self.status_key = "net.denied"
                     return
                 if isinstance(e, ValueError):
-                    self.status = "Room changed or incompatible"
+                    self.status_key = "net.changed"
                     return
             self.connected = False
             if not self.stop.is_set():
-                self.status = "Reconnecting" if self.sid else "Room unavailable. Retrying"
+                self.status_key = "net.reconnecting" if self.sid else "net.retry"
             self.stop.wait(0.7)
 
     def session(self, s, host):
@@ -225,7 +229,7 @@ class Link:
         list(drain(self.inbox))
         self.cut.clear()
         self.connected = True
-        self.status = "Connected"
+        self.status_key = "net.connected"
         sent = rx = 0
         echo = 0
         last = window = time.monotonic()
@@ -271,7 +275,7 @@ class Link:
                 if ack:
                     self.rtt = max(1, min(999, int(last * 1000) - ack))
                 if obj == "close":
-                    self.status = "Room closed"
+                    self.status_key = "net.closed"
                     if host:
                         self.owner = None
                     else:

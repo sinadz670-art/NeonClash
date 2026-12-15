@@ -7,6 +7,7 @@ from kivy.core.image import Image
 from kivy.core.text import Label
 from kivy.graphics import Color, Ellipse, Line, Mesh, PopMatrix, PushMatrix, Rectangle, Rotate
 
+from .i18n import mirrored, persian_font, visual, wrap_lines
 from .content import PAINT, PALETTE
 
 BG = "080D16"
@@ -31,10 +32,9 @@ def ink(c, a=1):
 
 
 @lru_cache(512)
-def text_texture(value, size, bold):
-    lbl = Label(
-        text=value, font_name="assets/" + ("Display" if bold else "Body") + ".ttf", font_size=size
-    )
+def text_texture(value, size, bold, fa):
+    font = ("Vazirmatn-Bold" if bold else "Vazirmatn-Medium") if fa else ("Display" if bold else "Body")
+    lbl = Label(text=visual(value, fa), font_name="assets/" + font + ".ttf", font_size=size)
     lbl.refresh()
     return lbl.texture
 
@@ -49,10 +49,33 @@ def full_map(name):
     return Image("assets/" + name + ".png", mipmap=True, nocache=True).texture
 
 
-def text(value, x, y, size=24, c=FG, align="left", bold=False, cap=0, alpha=1):
-    if not str(value):
+@lru_cache(80)
+def wrapped(value, size, bold, fa, cap):
+    def measure(line):
+        return text_texture(line, size, bold, fa).width * 2 / 3
+
+    return tuple(wrap_lines(value, cap, measure))
+
+
+def upright(tex, x, y, w, h):
+    # Counter the menu reflection without changing texture orientation vertically.
+    if mirrored():
+        x, w = x + w, -w
+    Rectangle(texture=tex, pos=(x, y), size=(w, h))
+
+
+def text(value, x, y, size=24, c=FG, align="left", bold=False, cap=0, alpha=1, wrap=False, raw=False):
+    value = str(value)
+    if not value:
         return
-    tex = text_texture(str(value), int(size * 1.5), bold)
+    fa = not raw and persian_font(value)
+    pixels = round(size * (1.59 if fa else 1.5))
+    if wrap and cap:
+        lines = wrapped(value, pixels, bold, fa, cap)
+        for i, row in enumerate(lines):
+            text(row, x, y + ((len(lines) - 1) / 2 - i) * size * 1.52, size, c, align, bold, cap, alpha)
+        return
+    tex = text_texture(value, pixels, bold, fa)
     w, h = tex.size
     scale = min(2 / 3, cap / w) if cap and w else 2 / 3
     w *= scale
@@ -62,14 +85,16 @@ def text(value, x, y, size=24, c=FG, align="left", bold=False, cap=0, alpha=1):
     if align == "right":
         x -= w
     ink(c, alpha)
-    Rectangle(texture=tex, pos=(round(x), round(y - h / 2)), size=(w, h))
+    upright(tex, round(x), round(y - h / 2), w, h)
 
 
 def pic(name, x, y, w, h, c="FFFFFF", a=1):
     ink(c, a)
-    Rectangle(
-        texture=full_map(name) if name.startswith("map") else texture(name), pos=(x, y), size=(w, h)
-    )
+    tex = full_map(name) if name.startswith("map") else texture(name)
+    if name.startswith(("map", "thumb", "logo")):
+        upright(tex, x, y, w, h)
+    else:
+        Rectangle(texture=tex, pos=(x, y), size=(w, h))
 
 
 def rect(x, y, w, h, c, a=1):
@@ -223,7 +248,8 @@ def icon(name, x, y, s=28, c=FG):
         circle(0, 0, 9)
         path((0, 6), (0, 0), (5, -3))
     elif name == "check":
-        path((-9, 1), (-2, -6), (9, 7), w=3)
+        k = -1 if mirrored() else 1
+        path((-9 * k, 1), (-2 * k, -6), (9 * k, 7), w=3)
     elif name == "flag":
         path((-6, -10), (-6, 10), (9, 5), (-6, 1))
     else:

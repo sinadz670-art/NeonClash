@@ -3,7 +3,8 @@
 import os
 from pathlib import Path
 
-os.environ["NEON_PROFILE"] = ".work/capture"
+LANG = os.getenv("NEON_LANG", "en")
+os.environ["NEON_PROFILE"] = ".work/capture-" + LANG
 from time import perf_counter
 
 from main import NeonClash
@@ -14,7 +15,7 @@ from neon_clash.game import Command
 class Capture(NeonClash):
     def on_start(self):
         self.frames = self.walk()
-        self.folder = Path(os.getenv("SHOTS", "screenshots"))
+        self.folder = Path(os.getenv("SHOTS", "screenshots/" + LANG))
         self.folder.mkdir(exist_ok=True, parents=True)
         Clock.schedule_once(self.advance, 0.5)
 
@@ -30,15 +31,19 @@ class Capture(NeonClash):
             self.view.export_to_png(str(self.folder / (name + ".png")))
             Clock.schedule_once(self.advance, 0.06)
 
-        Clock.schedule_once(shot, 0.85 if name == "arenas" else 0.48)
+        Clock.schedule_once(shot, 0.5 if name == "arenas" else 0.29)
 
     def walk(self):
         import random
 
         random.seed(4)
         v = self.view
-        v.menu()
         v.audio.focus = False
+        yield "splash"
+        v.go("language")
+        yield "language"
+        v.set_language(LANG)
+        v.menu()
         yield "menu"
         v.choose(0)
         yield "setup"
@@ -53,12 +58,26 @@ class Capture(NeonClash):
         v.menu()
         v.settings("home")
         yield "settings"
+        v.tab = 1
+        yield "controls"
+        v.tab = 2
+        yield "backup"
+        from neon_clash.i18n import tr
+
+        v.confirm(tr("backup.confirm"), lambda: v.backup(True))
+        yield "dialog"
+        v.back()
         v.menu()
         v.stats()
         yield "statistics"
         v.menu()
         v.choose(2)
         yield "nearby"
+        v.join_setup()
+        v.confirm_kit()
+        v.ip = "192.168.43.1"
+        yield "find"
+        v.back()
         v.host_setup()
         v.select()
         v.confirm_kit()
@@ -83,6 +102,12 @@ class Capture(NeonClash):
         for _ in range(321):
             m.step([Command(0.95, -0.35, 1, 0.2, True), v.bot(m)])
         yield "solo"
+        v.pause()
+        yield "pause"
+        v.go("guide")
+        yield "guide"
+        v.back()
+        v.back()
         start = perf_counter()
         for _ in range(120):
             v.draw_scene()
@@ -95,6 +120,10 @@ class Capture(NeonClash):
         assert m.phase == "done"
         v.finish()
         yield "results"
+        v.menu()
+        v.stats()
+        v.tab = 3
+        yield "history"
 
 
 if __name__ == "__main__":

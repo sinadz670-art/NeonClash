@@ -10,6 +10,7 @@ from kivy.graphics import PopMatrix, PushMatrix, Scale, Translate
 from kivy.uix.widget import Widget
 from kivy.utils import platform
 
+from .i18n import activate, mirrored, tr
 from .ai import Bot
 from .arena import ArenaView, Effects
 from .audio import Audio
@@ -45,7 +46,8 @@ class GameView(Widget, Menus, Panels, ArenaView):
     def __init__(self, folder, **kw):
         super().__init__(**kw)
         self.store = Store(folder)
-        self.first = not self.store.path.exists()
+        self.first = not self.data["language"]
+        activate(self.data["language"])
         self.controls = Controls()
         self.audio = Audio()
         self.audio.config = self.cfg
@@ -95,9 +97,20 @@ class GameView(Widget, Menus, Panels, ArenaView):
         self.targets = []
         self.controls.reset()
 
+    def set_language(self, code):
+        if code not in ("fa", "en"):
+            raise ValueError(code)
+        self.data["language"] = code
+        self.first = False
+        activate(code, menu=True)
+        self.targets.clear()
+        self.save()
+        if self.page == "language":
+            self.menu()
+
     def save(self):
         if not self.store.save():
-            self.notify("Unable to save profile")
+            self.notify("toast.failed")
 
     def notify(self, msg):
         self.message = msg
@@ -166,7 +179,7 @@ class GameView(Widget, Menus, Panels, ArenaView):
                 return
             self.data["kit"] = kit
             self.save()
-            self.notify("Loadout equipped")
+            self.notify("toast.equipped")
             self.audio.play("pickup")
             return
         self.kits[self.picker] = kit
@@ -205,9 +218,11 @@ class GameView(Widget, Menus, Panels, ArenaView):
 
     def rematch(self):
         if self.room:
-            if self.room.link.status == "Room closed" or (self.room.host and not self.room.link.owner):
+            if self.room.link.status_key == "net.closed" or (
+                self.room.host and not self.room.link.owner
+            ):
                 self.menu()
-                self.notify("Opponent left the room")
+                self.notify("toast.left")
                 return
             self.room.ready[self.side] = True
             self.go("lobby")
@@ -235,13 +250,11 @@ class GameView(Widget, Menus, Panels, ArenaView):
     def reset_settings(self):
         self.data["settings"] = DEFAULTS.copy()
         self.save()
-        self.notify("Settings reset")
+        self.notify("toast.reset")
 
     def backup(self, restore):
         success = self.store.backup(restore)
-        self.notify(
-            ("Backup restored" if restore else "Backup saved") if success else "Backup unavailable"
-        )
+        self.notify(("toast.restored" if restore else "toast.saved") if success else "toast.unavailable")
 
     def tutorial(self):
         self.mode = 0
@@ -277,7 +290,7 @@ class GameView(Widget, Menus, Panels, ArenaView):
         elif self.lesson == 4 and t.collected:
             self.lesson = 5
             self.audio.play("win")
-            self.notify("Training complete")
+            self.notify("tutorial.5")
             self.menu()
 
     def host_setup(self):
@@ -299,7 +312,7 @@ class GameView(Widget, Menus, Panels, ArenaView):
 
     def connect(self, ip):
         if not valid_ip(ip):
-            self.notify("Enter a local IPv4 address")
+            self.notify("net.invalid")
             return
         self.close_lan()
         self.room = Room(False, ip, loadout=self.kits[1])
@@ -324,11 +337,15 @@ class GameView(Widget, Menus, Panels, ArenaView):
         page = self.page
         if page == "home":
             if platform != "android":
-                self.confirm("Exit Neon Clash?", App.get_running_app().stop)
+                self.confirm(tr("dialog.exit"), App.get_running_app().stop)
             else:
                 from jnius import autoclass
 
                 autoclass("org.kivy.android.PythonActivity").mActivity.moveTaskToBack(True)
+        elif page == "language":
+            return
+        elif page == "guide":
+            self.go("pause")
         elif page == "splash":
             if not self.first:
                 self.menu()
@@ -375,10 +392,10 @@ class GameView(Widget, Menus, Panels, ArenaView):
             if (
                 r.game
                 and r.game.phase != "done"
-                and (r.link.status == "Room closed" or (r.host and not r.link.owner))
+                and (r.link.status_key == "net.closed" or (r.host and not r.link.owner))
             ):
                 self.menu()
-                self.notify("Opponent left the room")
+                self.notify("toast.left")
                 return
             if r.game and r.game is not self.game:
                 self.kits = r.kits
@@ -431,8 +448,9 @@ class GameView(Widget, Menus, Panels, ArenaView):
         self.since += dt
         if self.page == "splash" and self.since > 1.35:
             if self.first:
-                self.save()
-            self.menu()
+                self.go("language")
+            else:
+                self.menu()
         if self.page == "play" or self.room:
             self.simulate(dt)
         self.fx.update(dt)
@@ -447,14 +465,20 @@ class GameView(Widget, Menus, Panels, ArenaView):
     def draw_scene(self):
         self.metrics()
         self.targets = []
+        activate(self.data["language"], menu=self.page not in ("play", "splash", "language"))
         self.canvas.clear()
         with self.canvas:
             PushMatrix()
             Translate(*self.offset)
             Scale(self.scale_factor, self.scale_factor, 1)
+            if mirrored():
+                Translate(1280, 0)
+                Scale(-1, 1, 1)
             if self.page == "play":
                 self.controls.layout(self.mode == 1, self.side, self.cfg, self.gutter)
             screens = dict(
+                language=self.language_screen,
+                guide=self.guide,
                 home=self.home,
                 splash=self.splash,
                 play=self.playfield,
@@ -475,14 +499,14 @@ class GameView(Widget, Menus, Panels, ArenaView):
                 rect(-self.gutter, 0, 1280 + 2 * self.gutter, 720, BG, (1 - self.since / 0.18) ** 2)
             if self.until > self.time:
                 panel(380, 612, 520, 65, BG, LIME)
-                text(self.message, 640, 644, 23, FG, "center", True, 490)
+                text(tr(self.message), 640, 644, 23, FG, "center", True, 490)
             if self.modal:
                 self.targets = []
                 rect(-self.gutter, 0, 1280 + 2 * self.gutter, 720, BG, 0.86)
                 panel(330, 228, 620, 267, edge=BLUE)
                 text(self.modal[0], 640, 422, 35, FG, "center", True)
-                self.button(378, 264, 246, 75, "CANCEL", self.back)
-                self.button(656, 264, 246, 75, "CONFIRM", self.accept, "primary")
+                self.button(378, 264, 246, 75, tr("dialog.cancel"), self.back)
+                self.button(656, 264, 246, 75, tr("dialog.confirm"), self.accept, "primary")
             PopMatrix()
 
     def point(self, pos):

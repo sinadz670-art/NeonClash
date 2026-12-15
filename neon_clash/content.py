@@ -5,31 +5,12 @@ from typing import NamedTuple
 W, H, R = 1000, 520, 17
 STEP = 1 / 60
 SPAWNS = ((80, 260), (920, 260))
-RULES = ("Classic Duel", "Timed Battle", "Survival Duel", "Capture the Flag")
-LEVELS = ("Rookie", "Skilled", "Veteran", "Nightmare")
-ITEMS = ("Repair", "Boost", "Power", "Shield", "Recharge", "Cloak")
+RULES = tuple(f"rule.{i}" for i in range(4))
+LEVELS = tuple(f"difficulty.{i}" for i in range(4))
+ITEMS = tuple(f"item.{i}" for i in range(6))
 DURATION = (0, 6, 6, 3, 5, 4)
 PALETTE = ("42D9FF", "FF536D")
-SKINS = (
-    "Factory",
-    "Glacier",
-    "Solar",
-    "Violet",
-    "Toxic",
-    "Ember",
-    "Rose",
-    "Jade",
-    "Chrome",
-    "Carbon",
-    "Coral",
-    "Cobalt",
-    "Gold",
-    "Frost",
-    "Acid",
-    "Plasma",
-    "Ivory",
-    "Copper",
-)
+SKINS = tuple(f"skin.{i}" for i in range(18))
 PAINT = (
     "FFFFFF",
     "80FBFF",
@@ -50,8 +31,8 @@ PAINT = (
     "FFEFD3",
     "CB8352",
 )
-TRAILS = ("Ion", "Dust", "Prism")
-ROUNDS = ("Pulse", "Comet", "Star")
+TRAILS = tuple(f"trail.{i}" for i in range(3))
+ROUNDS = tuple(f"shot.{i}" for i in range(3))
 
 
 class Class(NamedTuple):
@@ -68,12 +49,14 @@ class Class(NamedTuple):
 
 
 FLEET = (
-    Class("Phantom", "Dash", "Surge along your movement vector.", "Cannon", 90, 204, 22, 0.46, 475, 5),
     Class(
-        "Titan",
-        "Bulwark",
-        "Block incoming damage for 2.4 seconds.",
-        "Heavy",
+        "fleet.0.name", "fleet.0.ability", "fleet.0.summary", "fleet.0.weapon", 90, 204, 22, 0.46, 475, 5
+    ),
+    Class(
+        "fleet.1.name",
+        "fleet.1.ability",
+        "fleet.1.summary",
+        "fleet.1.weapon",
         148,
         131,
         34,
@@ -82,10 +65,10 @@ FLEET = (
         12,
     ),
     Class(
-        "Viper",
-        "Overdrive",
-        "Double your fire rate for 2.6 seconds.",
-        "Rapid",
+        "fleet.2.name",
+        "fleet.2.ability",
+        "fleet.2.summary",
+        "fleet.2.weapon",
         106,
         190,
         14,
@@ -94,10 +77,10 @@ FLEET = (
         10,
     ),
     Class(
-        "Sentinel",
-        "Rail charge",
-        "Charge a piercing bolt for 0.55 seconds.",
-        "Energy",
+        "fleet.3.name",
+        "fleet.3.ability",
+        "fleet.3.summary",
+        "fleet.3.weapon",
         102,
         157,
         28,
@@ -106,10 +89,10 @@ FLEET = (
         9,
     ),
     Class(
-        "Nova",
-        "Shockwave",
-        "Blast rivals and crates within 155 units.",
-        "Explosive",
+        "fleet.4.name",
+        "fleet.4.ability",
+        "fleet.4.summary",
+        "fleet.4.weapon",
         109,
         153,
         24,
@@ -118,7 +101,7 @@ FLEET = (
         10,
     ),
     Class(
-        "Mirage", "Cloak", "Vanish for 4 seconds or until firing.", "Ricochet", 98, 180, 19, 0.44, 450, 9
+        "fleet.5.name", "fleet.5.ability", "fleet.5.summary", "fleet.5.weapon", 98, 180, 19, 0.44, 450, 9
     ),
 )
 
@@ -144,84 +127,84 @@ def arena(name, tint, info, blocks, crates, pad, zones=()):
 
 MAPS = (
     arena(
-        "Neon Core",
+        "map.0.name",
         "36D4F9",
-        "Split the central lane or flank through the docks.",
+        "map.0.info",
         [(4, 2, 4, 1), (5, 5, 1, 3), (9, 4, 2, 1), (12, 0, 1, 3), (8, 9, 2, 2)],
         [(7, 6), (11, 8)],
         (260, 380),
     ),
     arena(
-        "Cyber Grid",
+        "map.1.name",
         "987BFF",
-        "Thread shots between staggered pylons.",
+        "map.1.info",
         [(4, 1, 2, 2), (4, 5, 2, 2), (4, 9, 2, 2), (9, 2, 1, 3), (9, 7, 1, 3), (12, 4, 1, 1)],
         [(7, 4), (7, 8)],
         (300, 260),
     ),
     arena(
-        "The Foundry",
+        "map.2.name",
         "FF914E",
-        "Furnace vents flash amber before erupting.",
+        "map.2.info",
         [(3, 3, 4, 1), (6, 6, 2, 1), (9, 1, 2, 3), (3, 9, 2, 2), (12, 8, 1, 2)],
         [(8, 8), (10, 6)],
         (260, 460),
         ((330, 220, 65), (670, 300, 65)),
     ),
     arena(
-        "Frost Circuit",
+        "map.3.name",
         "9AE9FF",
-        "Blue ice reduces traction across the bends.",
+        "map.3.info",
         [(4, 4, 1, 5), (8, 2, 4, 1), (8, 6, 1, 4), (11, 5, 1, 1)],
         [(6, 3), (10, 9)],
         (260, 260),
         ((400, 180, 89), (600, 340, 89)),
     ),
     arena(
-        "Reactor Zero",
+        "map.4.name",
         "ADFA57",
-        "A pulsing central core punishes long stops.",
+        "map.4.info",
         [(4, 2, 2, 3), (4, 8, 2, 3), (8, 4, 2, 1), (9, 7, 1, 2), (11, 1, 3, 1)],
         [(7, 6), (12, 3)],
         (280, 380),
         ((500, 260, 99),),
     ),
     arena(
-        "Dust Protocol",
+        "map.5.name",
         "F4BE75",
-        "Long sightlines cut through the ruined outpost.",
+        "map.5.info",
         [(3, 9, 4, 1), (6, 2, 1, 4), (9, 8, 3, 1), (11, 3, 1, 2), (1, 2, 2, 1)],
         [(5, 7), (8, 3), (10, 6)],
         (320, 260),
     ),
     arena(
-        "Overgrowth",
+        "map.6.name",
         "45D6A1",
-        "Break through overgrown service courtyards.",
+        "map.6.info",
         [(4, 3, 1, 5), (5, 3, 3, 1), (8, 8, 1, 4), (9, 8, 2, 1), (12, 2, 1, 2)],
         [(7, 5), (6, 9), (10, 1)],
         (260, 260),
     ),
     arena(
-        "Orbital Station",
+        "map.7.name",
         "638EFF",
-        "Bank shots around the orbital docking ring.",
+        "map.7.info",
         [(5, 1, 1, 3), (5, 9, 1, 3), (8, 5, 1, 3), (10, 3, 5, 1), (2, 4, 2, 1)],
         [(6, 6), (12, 4)],
         (440, 260),
     ),
     arena(
-        "Blacksite",
+        "map.8.name",
         "D881FF",
-        "Use narrow gaps to ambush the opposite lane.",
+        "map.8.info",
         [(4, 0, 1, 5), (4, 7, 1, 4), (8, 2, 1, 7), (11, 4, 3, 1), (1, 9, 2, 1)],
         [(6, 6), (10, 9)],
         (260, 420),
     ),
     arena(
-        "The Labyrinth",
+        "map.9.name",
         "FF6E89",
-        "Switch lanes through gaps in the outer maze.",
+        "map.9.info",
         [(3, 2, 5, 1), (5, 3, 1, 5), (2, 9, 4, 1), (8, 5, 2, 1), (9, 6, 1, 5), (12, 0, 1, 3)],
         [(7, 8), (11, 4)],
         (300, 180),

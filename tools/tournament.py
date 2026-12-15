@@ -2,6 +2,7 @@ import sys
 from collections import Counter
 from time import perf_counter
 
+from neon_clash.i18n import tr
 from neon_clash.ai import Bot
 from neon_clash.game import Match, Rules
 
@@ -26,7 +27,7 @@ def run(count):
             wins[kinds[m.winner]] += 1
         print(
             i,
-            m.map.name,
+            tr(m.map.name),
             kinds,
             m.score,
             round(m.elapsed, 2),

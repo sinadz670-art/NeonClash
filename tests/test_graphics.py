@@ -146,3 +146,125 @@ def test_nearby_and_manual_ip(view):
     assert v.room.ready[1]
     tap(v, 244, 69)
     assert v.page == "nearby" and not v.room
+
+
+def test_first_run_change_language_and_reload(view):
+    from neon_clash.i18n import tr, mirrored
+    from neon_clash.store import Store
+
+    v = view
+    v.go("splash")
+    v.since = 1.36
+    v.frame(0.04)
+    assert v.page == "language" and len(v.targets) == 2
+    v.back()
+    assert v.page == "language"
+    tap(v, 895, 270)
+    assert v.page == "home" and tr("home.solo") == "نبرد تک‌نفره"
+    assert Store(v.store.root).data["language"] == "fa"
+    tap(v, 100, 660)
+    assert v.page == "settings"
+    tap(v, 620, 64)
+    v.draw_scene()
+    assert not mirrored() and v.page == "settings" and tr("settings.title") == "Settings"
+    assert Store(v.store.root).data["language"] == "en"
+    tap(v, 620, 64)
+    v.draw_scene()
+    assert mirrored() and v.page == "settings"
+    tap(v, 220, 62)
+    v.go("splash")
+    v.since = 1.36
+    v.frame(0.04)
+    assert v.page == "home" and mirrored()
+
+
+def test_reflected_navigation_and_unchanged_gameplay(view):
+    from neon_clash.i18n import mirrored
+
+    v = view
+    v.set_language("fa")
+    tap(v, 1050, 353)
+    assert v.page == "configure"
+    tap(v, 160, 160)
+    assert v.page == "arenas"
+    tap(v, 175, 452)
+    assert v.preview == 3
+    for _ in range(3):
+        tap(v, 240, 67)
+    assert v.page == "play" and v.game.rules.arena == 3
+    v.draw_scene()
+    assert not mirrored()
+    zones, origin, players = v.controls.zones.copy(), v.origin, [(p.x, p.y) for p in v.game.players]
+    tap(v, 84, 570)
+    tap(v, 630, 52)
+    assert v.page == "guide"
+    tap(v, 1195, 660)
+    assert v.page == "pause"
+    tap(v, 635, 242)
+    assert v.page == "settings"
+    tap(v, 620, 62)
+    v.back()
+    v.back()
+    v.draw_scene()
+    assert v.page == "play" and v.data["language"] == "en"
+    assert (zones, origin, players) == (v.controls.zones, v.origin, [(p.x, p.y) for p in v.game.players])
+
+
+def test_persian_keypad_and_localized_error(view):
+    v = view
+    v.set_language("fa")
+    v.choose(2)
+    v.join_setup()
+    v.confirm_kit()
+    for x, y in ((156, 405), (345, 405), (156, 160)):
+        tap(v, x, y)
+    assert v.ip == "12."
+    tap(v, 340, 73)
+    assert v.page == "find" and v.message == "net.invalid"
+    v.draw_scene()
+
+
+def test_localized_canvas_coverage(view, monkeypatch):
+    from neon_clash import draw
+    from neon_clash.i18n import CATALOGS
+
+    original = draw.text_texture
+    rendered = set()
+
+    def audit(value, size, bold, fa):
+        assert value not in CATALOGS["en"], value
+        tex = original(value, size, bold, fa)
+        assert tex.width and tex.height
+        rendered.add((value, fa))
+        return tex
+
+    monkeypatch.setattr(draw, "text_texture", audit)
+    v = view
+    for code in ("en", "fa"):
+        v.set_language(code)
+        v.menu()
+        v.choose(0)
+        for i in range(4):
+            v.rules.kind = v.rules.level = i
+            v.draw_scene()
+        v.arenas()
+        for i in range(10):
+            v.preview_map(i)
+            v.draw_scene()
+        v.select()
+        for i in range(6):
+            v.pick(i)
+            v.draw_scene()
+        v.garage()
+        for i in range(18):
+            v.preview_kit[1:] = [i, i % 3, i % 3]
+            v.draw_scene()
+        v.tutorial()
+        for i in range(6):
+            v.lesson = i
+            v.game.players[0].buff = i
+            v.game.players[0].ttl = 2.5
+            v.draw_scene()
+    for code in ("en", "fa"):
+        for i in range(10):
+            assert (CATALOGS[code][f"map.{i}.info"], code == "fa") in rendered

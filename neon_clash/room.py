@@ -135,7 +135,7 @@ class Room:
 
     @property
     def running(self):
-        return self.link.connected and self.age < 0.55 and self.link.status == "Connected"
+        return self.link.connected and self.age < 0.55 and self.link.status_key == "net.connected"
 
     def step(self, c):
         if self.host and self.running and self.game:
