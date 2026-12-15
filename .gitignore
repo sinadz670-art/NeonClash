@@ -1,0 +1,14 @@
+.venv/
+.work/
+.buildozer/
+__pycache__/
+*.pyc
+.pytest_cache/
+bin/
+*.log
+*.keystore
+*.jks
+dist/*.apk
+dist/*.zip
+.ruff_cache/
+
