@@ -1,0 +1,181 @@
+from math import sin,cos,ceil,hypot
+from random import uniform
+from kivy.graphics import PushMatrix,PopMatrix,Translate,Scale
+from .draw import *
+from .content import ITEMS,SPAWNS,FLEET,PALETTE,ROUNDS
+from .game import Match,Rules
+
+HUES=(LIME,BLUE,GOLD,"789BFF","FF88F4","D9AEFF")
+class Effects:
+    def __init__(self):
+        self.live=[];self.pool=[[0]*8 for _ in range(180)]
+        self.shake=0
+    def burst(self,x,y,c,n,speed=110,length=.36):
+        for _ in range(min(len(self.pool),n)):
+            p=self.pool.pop()
+            t=uniform(.5,1)*length
+            p[:]=[x,y,uniform(-speed,speed),uniform(-speed,speed),c,t,t,uniform(1,3)]
+            self.live.append(p)
+    def update(self,dt):
+        self.shake=max(0,self.shake-dt*35)
+        for j in range(len(self.live)-1,-1,-1):
+            p=self.live[j]
+            p[5]-=dt
+            if p[5]<=0:self.pool.append(self.live.pop(j));continue
+            p[0]+=p[2]*dt;p[1]+=p[3]*dt
+    def draw(self):
+        for x,y,vx,vy,c,t,start,r in self.live:
+            line([(x,y),(x-.036*vx,y-.036*vy)],c,r,t/start)
+
+def draw_pickup(x,y,i,time):
+    color=HUES[i]
+    shine(x,y,47+5*sin(time*3),color,.47)
+    disc(x,y,19,BG)
+    ring(x,y,19+sin(time*4),color,1.4)
+    icon(ITEMS[i].lower(),x,y,24,color)
+
+class ArenaView:
+    def effects(self,events):
+        for name,x,y,i in events:
+            self.audio.play(name)
+            n=self.cfg["particles"]
+            if name in ("hit","boom","break"):
+                if self.cfg["shake"] and not self.cfg["motion"]:self.fx.shake=6 if name=="boom" else 2.7
+                if i==self.side and name!="break":self.audio.buzz()
+                self.fx.burst(x,y,GOLD,n*(21 if name=="boom" else 7),195,.5)
+            elif name.startswith("shot"):
+                t=self.game.players[i]
+                self.fx.burst(x+27*cos(t.aim),y+27*sin(t.aim),FG,3*n,65,.17)
+            elif name=="pickup":self.fx.burst(x,y,LIME,9*n,150,.45)
+            elif name in ("bank","spark","ability"):
+                self.fx.burst(x,y,PALETTE[i],n*6,160)
+    def playfield(self):
+        m=self.game;g=self.gutter;time=self.time
+        rect(-g-2,-40,1284+2*g,800,BG)
+        z=self.zoom
+        ox,oy=self.origin
+        shake=self.fx.shake
+        PushMatrix();Translate(ox+uniform(-shake,shake),oy+uniform(-shake,shake));Scale(z,z,1)
+        pic("map"+str(m.rules.arena),0,0,1000,520)
+        for x,y,r in m.map.zones:
+            c=BLUE if m.rules.arena==3 else RED if m.hot else GOLD
+            disc(x,y,r,c,.28 if m.hot else .095)
+            ring(x,y,r,c,2,.85 if not m.warning else .52+.47*sin(time*18))
+            if m.warning or m.hot:text("!",x,y,35,c,"center",True)
+        if m.rules.kind==2 and m.safe_radius<566:
+            ring(500,260,m.safe_radius,RED,2,.76)
+        if m.rules.kind==3:
+            for j,(x,y) in enumerate(SPAWNS):
+                ring(x,y,35,PALETTE[j],2)
+                if not m.players[1-j].flag:icon("flag",x,y,32,PALETTE[j])
+        for (x,y,w,h),hp in m.crates.items():
+            panel(x+1,y+1,38,38,"473629",GOLD,cut=5)
+            for k in (1,-1):
+                line([(x+8,y+20-12*k),(x+32,y+20+12*k)],GOLD,2,.75)
+            meter(x+5,y+3,30,2,hp/42,GOLD,BG)
+        for x,y,i in m.items:draw_pickup(x,y,i,time)
+        for x,y,i,life in m.mines:
+            disc(x,y,13,DARK);icon("mine",x,y,25,PALETTE[i])
+            ring(x,y,16,PALETTE[i],1,.5+.4*sin(time*12))
+        self.fx.draw()
+        for b in m.bolts:
+            kit=self.kits[b.owner]
+            c=(PALETTE[b.owner],GOLD,LIME)[kit[3]]
+            shine(b.x,b.y,24,c,.72)
+            line([(b.x,b.y),(b.x-b.vx*.055,b.y-b.vy*.055)],c,b.radius*.72,.7)
+            disc(b.x,b.y,b.radius+1,c)
+            disc(b.x,b.y,b.radius*.66,FG)
+            if kit[3]==2:icon("repair",b.x,b.y,22,c)
+        for t in m.players:
+            i=t.id;c=PALETTE[i]
+            if not t.hp:continue
+            x,y=self.room.render[i].pos if self.room and not self.room.host and self.room.render else t.pos
+            if t.hidden and self.mode!=1 and i!=self.side and not t.flag:continue
+            alpha=.32 if t.hidden else 1
+            kit=self.kits[i]
+            if t.protected:
+                disc(x,y,33,c,.12);ring(x,y,32+sin(time*6),c,1.6,.86)
+            if t.active and t.kind==4:ring(x,y,155*(1-t.active/.35),c,2,t.active/.35)
+            if t.active and t.kind==3:shine(x+26*cos(t.aim),y+26*sin(t.aim),32,LIME)
+            recoil=max(0,1-(t.spec.delay-t.reload)*9)
+            if self.cfg["quality"]:shine(x,y,63,c,.52*alpha)
+            if hypot(t.vx,t.vy)>40 and self.cfg["particles"] and not t.hidden and m.phase=="live":
+                self.fx.burst(x-cos(t.face)*19,y-sin(t.face)*19,(c,GOLD,LIME)[kit[2]],1,22,.28)
+            disc(x,y-4,20,BG,.75*alpha)
+            tank(t.kind,i,x,y,78,t.face,t.aim,kit[1],alpha,recoil*4)
+            if t.flash:disc(x,y,20,FG,t.flash*3.6)
+            if recoil>.25:shine(x+31*cos(t.aim),y+31*sin(t.aim),36,FG,recoil)
+            if not t.hidden or t.flag:
+                yy=y+38 if y<469 else y-37
+                if t.flag:icon("flag",x,yy,24,PALETTE[1-i])
+                else:
+                    text("P"+str(i+1),x,yy,14,c,"center",True)
+                    if i==0:line([(x-6,yy-7),(x,yy-11),(x+6,yy-7)],c,1.4)
+                    else:line([(x-7,yy-8),(x+7,yy-8)],c,1.4)
+        PopMatrix()
+        self.hud()
+        self.pads()
+        if m.phase in ("count","round"):
+            panel(477,285,326,120,BG,BLUE,.95)
+            if m.phase=="count":
+                text("ROUND  "+str(m.round),640,372,21,MUTED,"center",True)
+                text(max(1,ceil(m.wait)),640,323,55,FG,"center",True)
+            else:
+                text("ROUND OVER",640,362,26,FG,"center",True)
+                text(f"{m.score[0]}    /    {m.score[1]}",640,316,32,BLUE,"center",True)
+        if self.room and not self.room.running:
+            panel(333,290,614,102,BG,RED)
+            text(self.room.link.status+"  /  Match on hold",640,341,23,FG,"center",True,562)
+        if self.training:
+            prompt=("Move with the left stick or WASD","Drag the aim stick or click to shoot","Hit the red practice tank","Tap the lightning button or press E","Drive over the glowing pickup","Training complete")[self.lesson]
+            panel(320,6,640,56,SURFACE,LIME)
+            text(f"{min(self.lesson+1,5)} / 5     {prompt}",640,34,21,LIME,"center",True,605)
+        elif self.mode==1:
+            text("P1    /    MOVE + AIM",250,36,17,BLUE,"center",True)
+            text("P2    /    MOVE + AIM",1030,36,17,RED,"center",True)
+        elif self.room:text(f"{self.room.link.rtt} ms    /    LAN",640,26,18,LIME,"center",True)
+        else:text(m.map.name.upper(),640,26,17,MUTED,"center",True)
+    def hud(self):
+        m=self.game
+        for i,t in enumerate(m.players):
+            x=(47,824)[i];c=PALETTE[i]
+            text(f"P{i+1}    {t.spec.name.upper()}",x,688,22,c,bold=True)
+            text(f"{t.hp} / {t.spec.hp}",x+405,688,20,FG,"right",True)
+            meter(x,656,405,12,t.hp/t.spec.hp,c)
+            for j in range(1,10):rect(x+40.5*j,656,2,12,BG)
+            if t.ttl or t.active or not t.hp:
+                label="RESPAWN" if not t.hp else ITEMS[t.buff] if t.ttl else t.spec.ability
+                life=t.dead if not t.hp else t.ttl or t.active
+                text(f"{label.upper()}  {life:.1f}s",x+235,688,16,LIME,"center",True,119)
+        text(m.score[0],496,680,42,BLUE,"center",True)
+        text(m.score[1],782,680,42,RED,"center",True)
+        secs=ceil(max(0,m.left))
+        text(f"{secs//60:02d}:{secs%60:02d}",640,688,34,FG if secs>10 else RED,"center",True)
+        text("OVERTIME" if m.ot else "ROUND  "+str(m.round),640,657,15,GOLD if m.ot else MUTED,"center",True)
+        if self.mode==1:self.button(606,3,68,52,"",self.pause,symbol="pause")
+        else:self.button(52-min(106,self.gutter*.8),536,62,64,"",self.pause,symbol="pause")
+    def pads(self):
+        for key,(x,y,r) in self.controls.zones.items():
+            p,name=key;c=PALETTE[p];t=self.game.players[p]
+            active=key in self.controls.values
+            disc(x,y,r,SURFACE,.93)
+            ring(x,y,r,c,1.8,.97 if active else .62)
+            if name in ("move","aim"):
+                ring(x,y,r*.85,c,1,.19)
+                dx,dy=self.controls.values.get(key,(0,0))
+                div=max(1,hypot(dx,dy))
+                x+=r*dx/div*.57;y+=r*dy/div*.57
+                disc(x,y,r*.45,c,.35 if active else .19)
+                ring(x,y,r*.45,c,1,.58)
+                icon(name,x,y,r*.55,c)
+                if name=="aim" and t.reload:ring(x,y,r-6,FG,2.2,.85,1-t.reload/t.spec.delay)
+                if self.mode!=1 and not active:text("MOVE" if name=="move" else "AIM  /  FIRE",x,y-r-21,16,MUTED,"center",True)
+            else:
+                special=name=="special"
+                left=t.cool if special else t.trap
+                maximum=t.spec.recharge if special else 8
+                ring(x,y,r-4,c,2,.9,1-left/maximum)
+                if left:text(ceil(left),x,y,24,c,"center",True)
+                else:icon(name,x,y,r*.86,LIME if special else c)
+                if self.mode!=1:text(t.spec.ability.upper() if special else "MINE",x,y-r-18,16,FG,"center",True,140)
+

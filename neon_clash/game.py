@@ -201,7 +201,7 @@ class Match:
         if c.special and not t.cool:
             self.event("ability",t)
             t.cool=t.spec.recharge
-            t.active=(0,2.4,2.6,.55,0,4)[t.kind]
+            t.active=(0,2.4,2.6,.55,.35,4)[t.kind]
             if t.kind==0:
                 t.dash=.16
                 t.vx,t.vy=[v*700 for v in (unit(ux,uy) if ux or uy else (cos(t.aim),sin(t.aim)))]
