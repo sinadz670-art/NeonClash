@@ -1,6 +1,7 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = ["graphics: requires Kivy and an OpenGL window"]
 [tool.ruff]
 line-length = 105
 
