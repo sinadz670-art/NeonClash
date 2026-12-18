@@ -16,7 +16,7 @@ Windows desktop, isolated QA profiles. The 1.0.1 baseline passed 87 tests in 11.
 2. Inspected shared and solo framing, shot trails, smoke and hazard differentiation. Lifted arena floor illumination, enlarged tanks and labels, separated practice guidance from Pause and retained mirrored physical controls.
 3. Inspected Persian text and English layouts on larger canvases. Shortened shared prompts and moved them below the wide arena. Reviewed final representative output at 1280×720, 1920×1080, 2160×1080, 2340×1080 and 2400×1080.
 
-[Captures](screenshots/reforged/) include 28 PNGs per language at 720p, 14 each at four larger sizes, plus eight [paired comparisons](screenshots/reforged/compare/). These are actual app canvases from scripted sessions. XP, class choices and simulation times can differ. The home screen also serves as mode selection. The [35.7-second preview](dist/reforged-preview.mp4) is silent H.264, 1280×720 at 30 FPS, recorded from the Kivy canvas with bot inputs, skipped countdowns and scene cuts. The optional encoder is a desktop tool only.
+[Captures](screenshots/reforged/) include 28 PNGs per language at 720p, 14 each at four larger sizes, plus eight [paired comparisons](screenshots/reforged/compare/). These are actual app canvases from scripted sessions. XP, class choices and simulation times can differ. The home screen also serves as mode selection. The [35.7-second preview](https://github.com/sinadz670-art/NeonClash/releases/download/v1.1.0/reforged-preview.mp4) is silent H.264, 1280×720 at 30 FPS, recorded from the Kivy canvas with bot inputs, skipped countdowns and scene cuts. The optional encoder is a desktop tool only.
 
 [Performance](PERFORMANCE_REPORT.md) · [Balance](BALANCE_REPORT.md) · [Android checklist](ANDROID_MANUAL_TEST_CHECKLIST.md)
 
@@ -100,4 +100,3 @@ Windows, NVIDIA GeForce RTX 3050, OpenGL 4.6, 1280×720. The benchmark drove liv
 | 30 | 29.98 | 43.46 ms | 209 |
 
 Frame pacing at 30 FPS varied more than the mean implies. These short desktop runs establish no Android throughput or battery-life guarantee. Use the commands in the [README](README.md) to repeat the checks.
-

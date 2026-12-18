@@ -12,3 +12,17 @@ dist/*.apk
 dist/*.zip
 .ruff_cache/
 
+
+/MobinaEdition/
+/dist/*.mp4
+.env
+.env.*
+*.pem
+*.p12
+*.pfx
+*.key
+*.sqlite*
+*.db
+pilot.json
+backup.json
+previous.json
