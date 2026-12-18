@@ -20,6 +20,13 @@ DEFAULTS = dict(
     motion=0,
     dead=15,
     assist=1,
+    floating=0,
+    opacity=90,
+    auto=1,
+    lefty=0,
+    second=100,
+    flash=0,
+    hud=100,
 )
 OPTIONS = dict(
     master=range(0, 101, 10),
@@ -27,6 +34,10 @@ OPTIONS = dict(
     effects=range(0, 101, 10),
     particles=(0, 1, 2),
     fps=(30, 60),
+    quality=(0, 2, 1),
+    opacity=(40, 55, 70, 80, 90, 100),
+    second=(60, 80, 100, 120, 140),
+    hud=(100, 110, 120),
     sensitivity=(60, 80, 100, 120, 140),
     size=(80, 90, 100, 110, 120),
     dead=(5, 10, 15, 20, 25),
@@ -87,6 +98,24 @@ def profile(data):
         version=2,
         language=language if language in ("fa", "en") else None,
         settings=settings,
+        recent=[count(v, c) for v, c in zip(data["recent"], (9, 3, 2, 1))]
+        if type(data.get("recent")) is list and len(data["recent"]) == 4
+        else [0, 1, 0, 0],
+        layouts={
+            k: v
+            for k, v in data.get("layouts", {}).items()
+            if k in ("solo", "shared")
+            and type(v) is list
+            and len(v) == 4
+            and all(
+                type(pair) is list
+                and len(pair) == 2
+                and all(type(x) is int and abs(x) <= 1280 for x in pair)
+                for pair in v
+            )
+        }
+        if type(data.get("layouts")) is dict
+        else {},
         xp=xp,
         kit=kit,
         stats=stats,

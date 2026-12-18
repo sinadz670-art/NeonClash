@@ -4,6 +4,9 @@ from .content import ITEMS, FLEET, MAPS, RULES
 from .draw import (
     BLUE,
     EDGE,
+    disc,
+    ring,
+    GOLD,
     FG,
     LIME,
     MUTED,
@@ -40,10 +43,20 @@ OPTIONS_UI = [
         ("assist", "settings.assist"),
         ("motion", "settings.motion"),
     ),
+    (),
+    (
+        ("floating", "settings.float"),
+        ("lefty", "settings.left"),
+        ("auto", "settings.auto"),
+        ("opacity", "settings.opacity"),
+        ("second", "settings.second"),
+        ("flash", "settings.flash"),
+        ("hud", "settings.hud"),
+    ),
 ]
 LABELS = dict(
     orientation=("settings.mirror", "settings.face"),
-    quality=("settings.low", "settings.high"),
+    quality=("settings.low", "settings.high", "settings.medium"),
     particles=("settings.off", "settings.low", "settings.full"),
 )
 
@@ -53,13 +66,69 @@ def pct(a, b):
 
 
 class Panels:
+    def editor(self, shared):
+        self.edit_shared = shared
+        self.slot = "shared" if shared else "solo"
+        self.go("editor")
+
+    def drag_pad(self, key, x, y):
+        c = self.controls
+        p, name = key
+        if p:
+            x = 1280 - x
+            if self.cfg["orientation"]:
+                y = 666 - y
+        old = c.zones.copy()
+        for side in range(1 + int(self.edit_shared)):
+            k = side, name
+            c.zones[k] = (
+                round(1280 - x if side else x),
+                round(666 - y if side and self.cfg["orientation"] else y),
+                old[k][2],
+            )
+        if not c.valid():
+            c.zones = old
+            return
+        flip = self.cfg["lefty"] and not self.edit_shared
+        self.data["layouts"][self.slot] = [
+            [round(1280 - a if flip else a), round(b)] for (i, _), (a, b, r) in c.zones.items() if not i
+        ]
+
+    def editor_screen(self):
+        self.bg()
+        c = self.controls
+        c.layout(self.edit_shared, 0, self.cfg, 0, self.data["layouts"])
+        text(tr("layout.title"), 640, 668, 34, FG, "center", True)
+        text(tr("layout.hint"), 640, 528, 21, MUTED, "center", True, 520)
+        for i, k in enumerate(("layout.solo", "layout.shared")):
+            self.button(
+                368 + 278 * i,
+                392,
+                266,
+                72,
+                tr(k),
+                lambda i=i: self.editor(bool(i)),
+                "on" if self.edit_shared == i else "",
+                size=20,
+            )
+        self.button(
+            420, 265, 440, 64, tr("layout.reset"), lambda: self.data["layouts"].pop(self.slot, None)
+        )
+        self.button(420, 125, 440, 78, tr("settings.done"), self.back, "primary", "check")
+        for (i, name), (x, y, r) in c.zones.items():
+            disc(x, y, r, PANEL, 1)
+            ring(x, y, r, PALETTE[i], 2)
+            icon(name, x, y, r * 0.84, PALETTE[i])
+
     def settings_screen(self):
         self.header(tr("settings.title"), tr("settings.profile"))
-        for i, name in enumerate((tr("settings.audio"), tr("settings.controls"), tr("settings.save"))):
+        for i, name in enumerate(
+            (tr("settings.audio"), tr("settings.controls"), tr("settings.save"), tr("settings.more"))
+        ):
             self.button(
-                55 + i * 396,
+                55 + i * 296,
                 522,
-                378,
+                280,
                 66,
                 name,
                 lambda i=i: setattr(self, "tab", i),
@@ -72,7 +141,17 @@ class Panels:
                 value = self.cfg[k]
                 if k in LABELS:
                     value = tr(LABELS[k][value])
-                elif k in ("master", "music", "effects", "sensitivity", "size", "dead"):
+                elif k in (
+                    "master",
+                    "music",
+                    "effects",
+                    "sensitivity",
+                    "size",
+                    "dead",
+                    "opacity",
+                    "second",
+                    "hud",
+                ):
                     value = f"{value}%"
                 elif k != "fps":
                     value = (tr("settings.off"), tr("settings.on"))[value]
@@ -90,6 +169,8 @@ class Panels:
                         symbol="back" if delta < 0 else "next",
                     )
                 text(value, x + 415, y + 39, 22, BLUE, "center", True, 162)
+            if self.tab == 3:
+                self.button(649, 149, 571, 77, tr("layout.title"), lambda: self.editor(False), "primary")
             if self.tab == 1:
                 text(tr("settings.sticks"), 58, 200, 20, MUTED, cap=1162, wrap=True)
                 text(tr("settings.keyboard"), 58, 159, 18, MUTED, cap=1162)
@@ -262,7 +343,8 @@ class Panels:
                 cap=498,
                 wrap=True,
             )
-            text(tr("lan.try"), 333, 220, 21, FG, "center")
+            text(tr("lan.try"), 333, 220, 21, FG, "center", cap=490)
+            text(tr("lan.blocked"), 333, 152, 18, MUTED, "center", cap=495, wrap=True)
         for i, addr in enumerate(found[:5]):
             self.button(81, 426 - i * 76, 502, 66, addr, lambda ip=addr: self.connect(ip), "on", "lan")
         text(tr("lan.manual"), 663, 557, 23, FG, bold=True)
@@ -347,8 +429,21 @@ class Panels:
             FG,
             cap=578,
         )
+        if link.connected:
+            samples = tuple(link.samples)
+            latency = sorted(samples)[len(samples) // 2] if samples else 0
+            text(
+                tr("lan.probe", n=latency) if latency else tr("net.connecting"),
+                1223,
+                146,
+                19,
+                LIME if latency < 130 else GOLD,
+                "right",
+                True,
+                437,
+            )
         address = "   /   ".join(link.ips[:3]) if r.host else link.ip
-        text(tr("lobby.ip", address=address or tr("lobby.wifi")), 56, 148, 21, MUTED, cap=1160)
+        text(tr("lobby.ip", address=address or tr("lobby.wifi")), 56, 148, 21, MUTED, cap=713)
         self.button(55, 36, 335, 75, tr("lobby.leave"), self.back, "danger")
         self.button(
             522,
@@ -436,7 +531,9 @@ class Panels:
         shine(640, 553, 462, color, 0.25)
         text(title, 640, 605 + 40 * (1 - f) ** 3, 78, color, "center", True)
         a, b = m.score[::-1] if mirrored() else m.score
-        text(f"{a}    /    {b}", 640, 521, 39, FG, "center", True)
+        text(f"{a}    /    {b}", 640, 521, 31 + int(14 * f), FG, "center", True)
+        text(tr("result.badges", n=sum(self.store.badges)), 640, 149, 20, GOLD, "center", True, 410)
+        self.hit(55, 185, 1170, 446, lambda: setattr(self, "since", 2))
         text(tr(MAPS[m.rules.arena].name), 58, 670, 21, MUTED, bold=True)
         text(tr(RULES[m.rules.kind]), 1224, 670, 21, MUTED, "right", True)
         for i, t in enumerate(m.players):
@@ -459,11 +556,12 @@ class Panels:
                     (tr("result.hits"), f"{t.hits} / {t.shots}"),
                     (tr("result.accuracy"), pct(t.hits, t.shots)),
                     (tr("result.items"), t.collected),
+                    (tr("result.uses"), m.uses[i]),
                 )
             ):
-                y = 402 - 53 * j
+                y = 413 - 46 * j
                 text(label, x + 225, y, 21, MUTED)
-                text(v, x + 542, y, 26, FG, "right", True)
+                text(v, x + 542, y, 23, FG, "right", True)
         text(
             tr("result.time", time=f"{int(m.elapsed) // 60:02d}:{int(m.elapsed) % 60:02d}"),
             56,

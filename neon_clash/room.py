@@ -73,6 +73,8 @@ class Room:
                 self.render = []
                 self.pending = []
             if state is not None and self.game and load_snapshot(self.game, state):
+                if self.game.events and self.game.events[-1][0] == "uses":
+                    self.game.uses = [integer(n, 0, 10000) for n in self.game.events.pop()[1:3]]
                 self.events.extend(self.game.events)
                 self.pending = [p for p in self.pending if p[0] > ack]
                 self.target = [copy(t) for t in self.game.players]
@@ -92,6 +94,8 @@ class Room:
         self.tx -= dt
         if not self.link.connected:
             self.remote = Command()
+            self.held = Command()
+            self.pending.clear()
             self.age = 100
             if self.host and not self.link.owner:
                 self.ready[1] = False
@@ -112,8 +116,8 @@ class Room:
             self.held = Command(
                 c.x,
                 c.y,
-                c.ax,
-                c.ay,
+                self.held.ax if self.held.fire and not c.fire else c.ax,
+                self.held.ay if self.held.fire and not c.fire else c.ay,
                 c.fire or self.held.fire,
                 c.special or self.held.special,
                 c.mine or self.held.mine,
@@ -123,7 +127,9 @@ class Room:
         interval = 1 / 30 if self.game else 0.1
         self.tx = max(0, self.tx + interval)
         if self.host:
-            state = snapshot(self.game, self.events) if self.game else None
+            state = (
+                snapshot(self.game, self.events + [("uses", *self.game.uses, 0)]) if self.game else None
+            )
             self.link.send([self.serial, self.ack, self.kits, self.ready, row(self.rules), state])
             self.events = []
         else:

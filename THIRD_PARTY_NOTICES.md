@@ -1,4 +1,6 @@
-# NEON CLASH 1.0.1 notices
+# NEON CLASH 1.1.0 notices
+
+REFORGED adds original hangar artwork, vehicle detailing, arena lighting and PCM layers. The optional desktop video export used imageio-ffmpeg and FFmpeg. Neither the encoder nor the preview is included in the APK.
 
 - The menu illustration was generated for NEON CLASH with OpenAI Imagegen. No third-party game assets, Kenney packs or joystick code were imported.
 - The custom wordmark, icons, arena materials, vehicle layers and PCM music and sounds are project artwork. The deterministic artwork and audio generators live in tools.

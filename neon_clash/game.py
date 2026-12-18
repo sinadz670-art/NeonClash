@@ -103,6 +103,8 @@ class Match:
         self.map = MAPS[rules.arena]
         self.rng = Random(rules.seed)
         self.players = [Tank(i, k) for i, k in enumerate(kinds)]
+        self.teams = {t.id: t.id for t in self.players}
+        self.uses = [0 for t in self.players]
         self.score = [0, 0]
         self.elapsed = 0
         self.tick = 0
@@ -111,6 +113,9 @@ class Match:
         self.phase = "count"
         self.round = 0
         self.reset()
+
+    def opponents(self, actor):
+        return (t for t in self.players if self.teams[t.id] != self.teams[actor])
 
     def reset(self):
         self.round += 1
@@ -162,6 +167,8 @@ class Match:
             self.finish(side)
 
     def hit(self, t, damage, owner, dx=0, dy=0, direct=False):
+        if t.hp > 0 and t.protected:
+            self.event("shield", t)
         if t.hp <= 0 or t.protected:
             return
         if owner >= 0 and owner != t.id:
@@ -186,9 +193,9 @@ class Match:
             self.events.append(("break", box[0] + 20, box[1] + 20, owner))
 
     def blast(self, x, y, r, damage, owner):
-        t = self.players[1 - owner]
-        if hypot(t.x - x, t.y - y) <= r:
-            self.hit(t, damage, owner, *unit(t.x - x, t.y - y))
+        for t in self.opponents(owner):
+            if hypot(t.x - x, t.y - y) <= r:
+                self.hit(t, damage, owner, *unit(t.x - x, t.y - y))
         for box in tuple(self.crates):
             if hypot(box[0] + 20 - x, box[1] + 20 - y) < r:
                 self.break_box(box, damage, owner)
@@ -243,6 +250,7 @@ class Match:
             t.aim = atan2(c.ay, c.ax)
         ux, uy = limit(c.x, c.y)
         if c.special and not t.cool:
+            self.uses[t.id] += 1
             self.event("ability", t)
             t.cool = t.spec.recharge
             t.active = (0, 2.4, 2.6, 0.55, 0.35, 4)[t.kind]
@@ -258,11 +266,12 @@ class Match:
         ice = self.rules.arena == 3 and any(hypot(x - t.x, y - t.y) < r for x, y, r in self.map.zones)
         if not t.dash:
             speed = t.spec.speed * (1.35 if t.buff == 1 else 1) * (0.86 if t.flag else 1)
-            f = 0.044 if ice else 0.22
+            response = (0.32, 0.17, 0.29, 0.21, 0.19, 0.27)[t.kind]
+            f = 0.044 if ice else response if ux or uy else response * 1.32
             t.vx += (ux * speed - t.vx) * f
             t.vy += (uy * speed - t.vy) * f
         if hypot(t.vx, t.vy) > 10:
-            t.face += ((atan2(t.vy, t.vx) - t.face + pi) % (2 * pi) - pi) * 0.23
+            t.face += ((atan2(t.vy, t.vx) - t.face + pi) % (2 * pi) - pi) * (0.1 + t.spec.speed / 1200)
         slide(t, t.vx * dt, t.vy * dt, self.boxes)
         if c.fire and not t.reload and not (t.kind == 3 and t.active):
             self.fire(t)

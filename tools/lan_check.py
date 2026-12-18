@@ -40,7 +40,8 @@ def check(role):
                 v.connect("127.0.0.1")
             v.ready()
             bot = Bot(v.side, 2, 23)
-            v.controls.command = lambda m, *args: bot(m)
+            self.pilot = bot
+            v.controls.command = lambda m, *args: self.pilot(m)
             Clock.schedule_interval(self.verify, 0.04)
 
         def capture(self, name):
@@ -70,20 +71,23 @@ def check(role):
                 if host and v.since > 1.1:
                     r.start()
             if v.page == "play":
-                if r.serial == 2 and v.game.tick > 65:
-                    assert "results" in self.caps
-                    print(role, "rematch", r.serial, flush=True)
-                    self.caps.add("rematch")
-                    Path(".work/" + role + ".second").write_text(str(r.serial))
+                assert r.serial == 1 or "results" in self.caps
                 if v.game.elapsed > 3:
                     self.capture("match")
             if v.page == "results" and v.since > 0.6:
-                self.capture("results")
+                self.capture("results" if r.serial == 1 else "results2")
                 m = v.game
                 print(role, m.winner, m.score, m.tick, [p.shots for p in m.players], flush=True)
                 assert all(p.shots for p in m.players)
-                Path(".work/" + role + ".result").write_text(str([m.winner, m.score, m.tick]))
-                v.rematch()
+                Path(".work/" + role + str(r.serial) + ".result").write_text(
+                    str([m.winner, m.score, m.tick, m.uses])
+                )
+                if r.serial == 1:
+                    self.pilot = Bot(v.side, 2, 47)
+                    v.rematch()
+                else:
+                    self.caps.add("rematch")
+                    Path(".work/" + role + ".second").write_text(str(r.serial))
 
     Client().run()
 
@@ -99,4 +103,7 @@ if __name__ == "__main__":
         ]
         codes = [child.wait(timeout=65) for child in children]
         assert codes == [0, 0], codes
-        assert Path(".work/host.result").read_text() == Path(".work/guest.result").read_text()
+        for n in (1, 2):
+            assert (
+                Path(f".work/host{n}.result").read_text() == Path(f".work/guest{n}.result").read_text()
+            )

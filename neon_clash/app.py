@@ -52,8 +52,9 @@ class GameView(Widget, Menus, Panels, ArenaView):
         self.audio = Audio()
         self.audio.config = self.cfg
         self.audio.play("intro")
-        self.rules = Rules()
-        self.random_map = False
+        arena, level, _, shuffle = self.data["recent"]
+        self.rules = Rules(arena=arena, level=level)
+        self.random_map = bool(shuffle)
         self.mode = self.side = self.tab = 0
         self.page = "splash"
         self.time = self.since = self.acc = self.skip = self.frame_debt = 0
@@ -96,6 +97,7 @@ class GameView(Widget, Menus, Panels, ArenaView):
         self.pressed = self.pointer = self.modal = None
         self.targets = []
         self.controls.reset()
+        self.drag = None
 
     def set_language(self, code):
         if code not in ("fa", "en"):
@@ -133,7 +135,13 @@ class GameView(Widget, Menus, Panels, ArenaView):
         self.joining = False
         self.go("home")
 
+    def quick(self):
+        self.choose(0)
+        self.select()
+        self.confirm_kit()
+
     def choose(self, mode):
+        self.data["recent"][2] = mode
         self.mode = mode
         self.joining = False
         self.side = 0
@@ -184,6 +192,7 @@ class GameView(Widget, Menus, Panels, ArenaView):
             return
         self.kits[self.picker] = kit
         if not self.picker or self.joining:
+            self.data["recent"] = [self.rules.arena, self.rules.level, self.mode, int(self.random_map)]
             self.data["kit"] = kit.copy()
             self.save()
         if self.mode == 1 and not self.picker:
@@ -203,7 +212,7 @@ class GameView(Widget, Menus, Panels, ArenaView):
 
     def restart(self):
         if self.training:
-            self.tutorial()
+            self.tutorial(self.mode == 1)
             return
         self.bot = Bot(1, self.rules.level, random.randrange(100000))
         self.begin(Match(self.actual_rules(), [k[0] for k in self.kits]))
@@ -249,6 +258,7 @@ class GameView(Widget, Menus, Panels, ArenaView):
 
     def reset_settings(self):
         self.data["settings"] = DEFAULTS.copy()
+        self.data["layouts"] = {}
         self.save()
         self.notify("toast.reset")
 
@@ -256,8 +266,8 @@ class GameView(Widget, Menus, Panels, ArenaView):
         success = self.store.backup(restore)
         self.notify(("toast.restored" if restore else "toast.saved") if success else "toast.unavailable")
 
-    def tutorial(self):
-        self.mode = 0
+    def tutorial(self, shared=False):
+        self.mode = int(shared)
         self.side = 0
         self.training = True
         self.lesson = 0
@@ -273,6 +283,22 @@ class GameView(Widget, Menus, Panels, ArenaView):
         m = self.game
         t, e = m.players
         m.left = 600
+        if self.mode == 1:
+            for actor in m.players:
+                actor.hp = actor.spec.hp
+            if self.lesson == 0 and all(
+                abs(a.x - x) > 22 or abs(a.y - 260) > 22 for a, x in zip(m.players, (411, 588))
+            ):
+                self.lesson = 1
+                t.shots = e.shots = 0
+            elif self.lesson == 1 and t.shots and e.shots:
+                self.lesson = 2
+                m.uses = [0, 0]
+                t.cool = e.cool = 0
+            elif self.lesson == 2 and all(m.uses):
+                self.menu()
+                self.notify("tutorial.5")
+            return
         e.hp = e.spec.hp
         e.x = 588
         e.y = 260
@@ -349,6 +375,9 @@ class GameView(Widget, Menus, Panels, ArenaView):
         elif page == "splash":
             if not self.first:
                 self.menu()
+        elif page == "editor":
+            self.save()
+            self.go("settings")
         elif page == "settings":
             self.save()
             self.go(self.source)
@@ -418,7 +447,7 @@ class GameView(Widget, Menus, Panels, ArenaView):
                 p = self.controls.command(self.game, 0, self.mode == 1, self.cfg)
                 q = (
                     Command()
-                    if self.training
+                    if self.training and not self.mode
                     else self.bot(self.game)
                     if not self.mode
                     else self.controls.command(self.game, 1, True, self.cfg)
@@ -460,12 +489,14 @@ class GameView(Widget, Menus, Panels, ArenaView):
             "battle" if play else "menu",
             play and any(hypot(t.vx, t.vy) > 55 for t in self.game.players),
         )
+        if self.lost and self.page == "pause" and not self.room and self.since > 0.25:
+            return
         self.draw_scene()
 
     def draw_scene(self):
         self.metrics()
         self.targets = []
-        activate(self.data["language"], menu=self.page not in ("play", "splash", "language"))
+        activate(self.data["language"], menu=self.page not in ("play", "splash", "language", "editor"))
         self.canvas.clear()
         with self.canvas:
             PushMatrix()
@@ -475,8 +506,11 @@ class GameView(Widget, Menus, Panels, ArenaView):
                 Translate(1280, 0)
                 Scale(-1, 1, 1)
             if self.page == "play":
-                self.controls.layout(self.mode == 1, self.side, self.cfg, self.gutter)
+                self.controls.layout(
+                    self.mode == 1, self.side, self.cfg, self.gutter, self.data["layouts"]
+                )
             screens = dict(
+                editor=self.editor_screen,
                 language=self.language_screen,
                 guide=self.guide,
                 home=self.home,
@@ -528,6 +562,12 @@ class GameView(Widget, Menus, Panels, ArenaView):
                     self.pointer = touch.uid
                     touch.grab(self)
                 return True
+        if self.page == "editor" and not self.drag:
+            for key, (a, b, r) in self.controls.zones.items():
+                if hypot(x - a, y - b) <= r:
+                    self.drag = (touch.uid, key)
+                    touch.grab(self)
+                    break
         if self.page == "play" and not self.modal:
             if self.controls.down(touch.uid, x, y):
                 touch.grab(self)
@@ -538,6 +578,8 @@ class GameView(Widget, Menus, Panels, ArenaView):
 
     def on_touch_move(self, touch):
         x, y = self.point(touch.pos)
+        if self.page == "editor" and self.drag and self.drag[0] == touch.uid:
+            self.drag_pad(self.drag[1], x, y)
         self.controls.move(touch.uid, x, y)
         if self.controls.mouse and touch.uid not in self.controls.owners:
             self.controls.mouse = self.world(x, y)
@@ -547,6 +589,8 @@ class GameView(Widget, Menus, Panels, ArenaView):
         if touch.grab_current is not self:
             return True
         touch.ungrab(self)
+        if self.page == "editor" and self.drag and self.drag[0] == touch.uid:
+            self.drag = None
         if self.pressed and touch.uid == self.pointer:
             a, b, w, h, fn = self.pressed
             self.pressed = self.pointer = None
@@ -590,6 +634,7 @@ class GameView(Widget, Menus, Panels, ArenaView):
 
     def focus(self, window, active):
         self.lost = not active
+        self.drag = None
         if not active:
             self.controls.reset()
             self.pressed = None

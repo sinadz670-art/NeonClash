@@ -62,6 +62,8 @@ class Menus:
             0.98,
             10,
         )
+        if selected:
+            rect(x + 1, y + h * 0.24, 4, h * 0.52, color)
         if title:
             text(
                 title,
@@ -138,7 +140,23 @@ class Menus:
         text(tr("home.xp", n=xp % 150), 389, 669, 16, MUTED, "right", True)
         meter(140, 643, 249, 6, xp % 150 / 150, LIME)
         self.button(1147, 626, 68, 62, "", lambda: self.settings("home"), symbol="gear")
-        pic("logo", 65, 426, 415, 155)
+        pic("logo", 66, 448, 395, 148)
+        rect(70, 419, 58, 3, BLUE)
+        text(tr("home.reforged"), 146, 421, 19, FG, bold=True)
+        if self.cfg["quality"]:
+            shine(875, 542, 195, BLUE, 0.14 + 0.06 * sin(move * 1.6))
+        panel(840, 172, 375, 73, BG, EDGE, 0.94)
+        self.button(840, 109, 375, 85, tr("home.quick"), self.quick, "lime", "next", 29)
+        text(
+            tr(FLEET[self.data["kit"][0]].name) + "   /   " + tr(LEVELS[self.rules.level]),
+            1205,
+            219,
+            20,
+            FG,
+            "right",
+            True,
+            355,
+        )
         for j, (label, desc, symbol) in enumerate(
             (
                 (tr("home.solo"), tr("home.ai"), "solo"),
@@ -149,23 +167,28 @@ class Menus:
             x = 65
             y = 305 - j * 100
             w = 446 if mirrored() else 413
-            h = 86
+            h = 83
             down = self.hit(x, y, w, h, lambda j=j: self.choose(j))
             if down:
                 y -= 4
-            primary = j == 0
+            primary = j == self.data["recent"][2]
             if primary:
                 shine(233, y + 40, 265, BLUE, 0.12)
-            panel(
-                x,
-                y,
-                w,
-                h,
-                BLUE if primary else "101E30",
-                FG if down else BLUE if primary else "34506B",
-                1 if primary else 0.965,
-                15,
-            )
+            if not primary:
+                rect(x, y, w, h, BG, 0.87)
+                rect(x, y, 4, h, EDGE)
+                rect(x, y, w, 1, EDGE)
+            else:
+                panel(
+                    x,
+                    y,
+                    w,
+                    h,
+                    BLUE,
+                    FG if down else BLUE if primary else "34506B",
+                    1 if primary else 0.965,
+                    15,
+                )
             col = DARK if primary else FG
             icon(symbol, x + 47, y + 43, 40, DARK if primary else BLUE)
             rect(x + 89, y + 18, 1, 50, "2596B3" if primary else EDGE)
@@ -275,7 +298,10 @@ class Menus:
             bold=True,
         )
         self.button(1020, 137, 187, 49, tr("setup.change"), self.arenas, "on", size=18)
-        text(tr("setup.tip"), 55, 67, 19, MUTED)
+        if self.mode == 1:
+            self.button(55, 30, 565, 74, tr("dual.practice"), lambda: self.tutorial(True), "on", "book")
+        else:
+            text(tr("setup.tip"), 55, 67, 19, MUTED)
         self.button(848, 30, 376, 74, tr("setup.select"), self.select, "primary", "next", 25)
 
     def arena_screen(self):
@@ -334,14 +360,18 @@ class Menus:
         )
         panel(55, 228, 580, 357, SURFACE, EDGE)
         t = self.time if not self.cfg["motion"] else 0
-        shine(345, 409, 273, col, 0.27)
+        pic("hangar", 60, 233, 570, 347)
+        shine(345, 409, 273, col, 0.22)
+        for k in range(2):
+            rect(166 + k * 347, 385 + 95 * sin(t * 0.71), 4, 56, col, 0.68)
+        disc(338, 394, 114, BG, 0.48)
         for r in (113, 148, 154):
             ring(345, 409, r, col, 1, 0.23)
         for j in range(4):
             a = j * pi / 2 + 0.13 * t
             line([(345 + cos(a) * r, 409 + sin(a) * r) for r in (144, 160)], col, 2, 0.6)
         text(f"0{i + 1}  /  06", 80, 554, 18, MUTED, bold=True)
-        tank(i, p, 345, 406, 362, -0.35 + 0.12 * sin(t), 0.23 + 0.2 * sin(t * 0.8), kit[1])
+        tank(i, p, 345, 406, 397, -0.35 + 0.12 * sin(t), 0.23 + 0.2 * sin(t * 0.8), kit[1])
         for sign, x in ((-1, 73), (1, 555)):
             self.button(
                 x,
@@ -355,6 +385,11 @@ class Menus:
         text(tr(s.name).upper(), 680, 555, 46, col, bold=True)
         text(tr(s.weapon).upper(), 1220, 551, 21, MUTED, "right", True)
         if garage:
+            rect(232, 239, 226, 38, BG, 0.90)
+            text(tr(s.ability), 345, 258, 20, FG, "center", True, 360)
+            for x, label, value in [(98, "tank.health", s.hp), (590, "tank.speed", s.speed)]:
+                text(tr(label), x, 311, 15, MUTED, "center", True, 76)
+                text(value, x, 284, 22, col, "center", True)
             for j, hue in enumerate(PAINT):
                 x = 677 + j % 9 * 61
                 y = 464 - j // 9 * 57
@@ -403,6 +438,15 @@ class Menus:
             text(tr(s.ability).upper(), 681, 498, 26, FG, bold=True)
             text(tr("tank.cooldown", n=s.recharge), 1223, 498, 19, LIME, "right", True)
             text(tr(s.summary), 681, 462, 21, MUTED, cap=540)
+            if i != self.data["kit"][0]:
+                text(
+                    tr("garage.compare", name=tr(FLEET[self.data["kit"][0]].name)),
+                    680,
+                    224,
+                    17,
+                    GOLD,
+                    cap=525,
+                )
             for j, (label, v, mx) in enumerate(
                 (
                     (tr("tank.health"), s.hp, 155),
@@ -414,6 +458,10 @@ class Menus:
                 y = 410 - j * 51
                 text(label, 681, y, 21, FG)
                 meter(835, y - 5, 310, 10, v / mx, col)
+                equipped = FLEET[self.data["kit"][0]]
+                base = (equipped.hp, equipped.speed, equipped.damage, round(1 / equipped.delay, 1))[j]
+                if i != self.data["kit"][0]:
+                    rect(835 + 310 * base / mx, y - 10, 3, 20, GOLD)
                 for k in range(1, 10):
                     rect(835 + 31 * k, y - 5, 3, 10, BG)
                 text(v, 1221, y, 22, FG, "right", True)
@@ -437,7 +485,7 @@ class Menus:
             MUTED,
         )
         label = (
-            tr("garage.equip")
+            (tr("garage.fitted") if kit == self.data["kit"] else tr("garage.equip"))
             if garage
             else (
                 tr("tank.find")

@@ -268,3 +268,48 @@ def test_localized_canvas_coverage(view, monkeypatch):
     for code in ("en", "fa"):
         for i in range(10):
             assert (CATALOGS[code][f"map.{i}.info"], code == "fa") in rendered
+
+
+def test_reforged_editor_dispatch_and_quick(view):
+    from neon_clash.store import Store
+
+    v = view
+    v.set_language("fa")
+    v.settings("home")
+    v.tab = 3
+    v.editor(True)
+    v.draw_scene()
+    t = touch(v, 86, 145)
+    t.touch_down()
+    assert v.drag
+    t.touch_move(v.offset[0] + 185 * v.scale_factor, v.offset[1] + 143 * v.scale_factor)
+    t.touch_up()
+    assert not v.drag
+    assert abs(v.controls.zones[1, "move"][0] - 1095) < 3
+    v.back()
+    assert Store(v.store.root).data["layouts"] == v.data["layouts"]
+    v.menu()
+    tap(v, 225, 150)
+    assert v.page == "play" and v.mode == 0
+    for q in (0, 1, 2):
+        v.cfg.update(quality=q, flash=1, hud=120)
+        v.effects([("shield", 80, 260, 0), ("boom", 300, 300, 0)])
+        v.draw_scene()
+    v.fx.update(4)
+    assert not v.fx.live and not v.fx.impacts and len(v.fx.pool) == 180
+
+
+def test_reforged_shared_lesson(view):
+    v = view
+    v.tutorial(True)
+    for key in ("a", "right"):
+        v.controls.keys.add(key)
+    for _ in range(20):
+        v.frame(0.02)
+    assert v.lesson == 1
+    v.controls.keys = {"space", "enter"}
+    v.frame(0.05)
+    assert v.lesson == 2
+    v.controls.keys = {"e", "rshift"}
+    v.frame(0.05)
+    assert v.page == "home" and not v.data["history"] and not v.data["xp"]

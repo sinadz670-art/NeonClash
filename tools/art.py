@@ -1,6 +1,7 @@
 """Rasterize original layered vector sprites and static geometry at build time."""
 
 import random
+import numpy as np
 from math import cos, pi, sin
 from pathlib import Path
 
@@ -130,7 +131,37 @@ def tank(i):
     panel(5, -7, 4, 14, 1, "white", 3)
     for x in range(i % 3 + 1):
         panel(-7 + x * 4, -5, 2, 10, 0, "#eaf5ff", 3)
+    # Separate track shoes, vent banks and machined hinges on the paint layer.
+    for side in (-1, 1):
+        cy = side * (width - 7.5)
+        for x in range(-28, end - 6, 13):
+            panel(x, cy - 5, 11, 10, 2, "#101a27", 1, "#e1f3ff")
+            panel(x + 1, cy - 4, 9, 7, 1, "#7189a3", 1)
+            panel(x + 2, cy - 3, 6, 2, 0, "#eefaff", 1)
+        for x in (-34, end - 5):
+            panel(x, cy - 2, 3, 4, 1, "white", 1)
+        panel(-31, side * 10 - 3, 7, 6, 1, black, 1, edge)
+        panel(-30, side * 10 - 2, 2, 4, 0, "white", 1)
+        for k in range(3 + i % 3):
+            panel(-14 + k * 4, side * 10 - 1, 2, 2, 0, edge, 3)
+    for y in barrels:
+        for x in range(25, length - 12, 5):
+            panel(x, y - w, 2, 2 * w, 0, dim, 3)
+            panel(x, y - w, 1, w, 0, "white", 3)
+    # Offset hatch with radial bolts, class-specific targeting rails.
+    for radius, color in [(10, black), (9, edge), (8, dim), (6, steel)]:
+        poly([(-4 + radius * cos(a * pi / 8), radius * sin(a * pi / 8)) for a in range(16)], color, 3)
+    for k in range(1 + i % 3):
+        panel(-8 + k * 3, -4, 2, 8, 1, "white", 3)
+    for side in (-1, 1):
+        panel(6, side * (7 + i % 2) - 2, 10, 4, 1, black, 3)
+        panel(7, side * (7 + i % 2) - 1, 7, 2, 1, "white", 3)
     for j, img in enumerate(layers):
+        arr = np.array(img)
+        yy, xx = np.indices(arr.shape[:2])
+        light = 1.28 - 0.0017 * yy + 0.14 * np.sin(yy * 0.16) + 0.07 * np.cos(xx * 0.21)
+        arr[:, :, :3] = np.clip(arr[:, :, :3] * light[:, :, None], 0, 255)
+        img = Image.fromarray(arr)
         save(img, f"t{i}_{j}")
 
 
@@ -217,6 +248,27 @@ def floor(index, m):
                 outline=soft,
                 width=2,
             )
+    # Service channels and recessed fans use different panel spacing per site.
+    for cx in range(55 + index * 7, 980, 151 + index * 8):
+        for cy in (32, 488):
+            for r in (19, 16, 6):
+                d.ellipse(((cx - r) * s, (cy - r) * s, (cx + r) * s, (cy + r) * s), ground, soft, 2)
+            for k in range(8):
+                a = k * pi / 4
+                path(
+                    [(cx + r * cos(a + r * 0.042), cy + r * sin(a + r * 0.042)) for r in range(6, 16)],
+                    soft,
+                    2,
+                )
+    for cx, cy in m.pads:
+        for a in range(4):
+            d.arc(
+                ((cx - 17) * 2, (520 - cy - 17) * 2, (cx + 17) * 2, (520 - cy + 17) * 2),
+                90 * a + 12,
+                90 * a + 60,
+                mix(ground, accent, 0.28),
+                3,
+            )
     for x in (80, 500, 920):
         for r in (40, 73, 76):
             d.ellipse(
@@ -271,6 +323,10 @@ def floor(index, m):
                     mix(accent, (100, 130, 170), 0.5),
                     1,
                 )
+                for u, v in ((7, 9), (31, 26)):
+                    rect(a + u, b + v, 2, 2, ground)
+                rect(a + 9, b + 30, 22, 2, ground)
+                rect(a + 12, b + 31, 8, 1, accent)
                 for j in range(3):
                     k = a + 12 + j * 5
                     path([(k, b + 24), (k + 5, b + 17)], mix(ground, accent, 0.11), 2)
@@ -282,6 +338,16 @@ def floor(index, m):
     for x in range(16, 1000, 80):
         for y in (0, 516):
             rect(x, y, 28, 4, accent)
+    # Soft overhead lights and brushed concrete. Quantized to limit texture payload.
+    y, x = np.ogrid[:1040, :2000]
+    light = (
+        1.05
+        + 0.19 * np.sin(x * 0.006 + index) * np.cos(y * 0.008)
+        + 0.2 * np.cos((x + y * 0.6) * 0.009 + index) ** 8
+    )
+    buf = np.array(image)
+    grain = np.random.default_rng(index).integers(-1, 2, size=(260, 500)).repeat(4, 0).repeat(4, 1)
+    image = Image.fromarray(np.clip(buf * light[:, :, None] + grain[:, :, None], 0, 255).astype("uint8"))
     save(image, f"map{index}")
     save(image.resize((200, 104), Image.Resampling.LANCZOS), f"thumb{index}")
 
@@ -427,7 +493,36 @@ def logo():
     save(glow, "glow")
 
 
+def hangar():
+    img = Image.new("RGB", (1140, 694), "#0d1620")
+    d = ImageDraw.Draw(img)
+    for x in range(0, 1140, 82):
+        d.rectangle((x, 0, x + 78, 694), "#162637", "#2c4354", 3)
+        for y in range(20, 694, 48):
+            d.rectangle((x + 10, y, x + 68, y + 6), "#091424")
+    for r, c in [
+        (342, "#081421"),
+        (316, "#36485a"),
+        (309, "#142435"),
+        (262, "#42586b"),
+        (255, "#0c1825"),
+        (223, "#1e2e3e"),
+    ]:
+        d.ellipse((570 - r, 347 - r, 570 + r, 347 + r), c)
+    for k in range(48):
+        a = k * pi / 24
+        d.line(
+            [(570 + r * cos(a), 347 + r * sin(a)) for r in (270, 300)],
+            "#61cdea" if k % 4 == 0 else "#42546a",
+            7,
+        )
+    for x in (185, 948):
+        d.rectangle((x, 0, x + 9, 694), "#51b7cd")
+    save(img, "hangar")
+
+
 if __name__ == "__main__":
+    hangar()
     logo()
     for i in range(6):
         tank(i)

@@ -4,8 +4,8 @@ package.name = neonclash
 package.domain = games.aftergrid
 source.dir = .
 source.include_exts = py,png,ttf,wav,txt,json,md,whl
-source.exclude_dirs = tests,tools,docs,dist,screenshots,bin
-version = 1.0.1
+source.exclude_dirs = tests,tools,docs,dist,screenshots,bin,MobinaEdition
+version = 1.1.0
 requirements = python3==3.14.2,kivy==2.3.1,pyjnius
 orientation = landscape
 fullscreen = 1

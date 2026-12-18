@@ -27,6 +27,7 @@ class Audio:
                 "tap",
                 "arm",
                 "hit",
+                "shield",
                 "spark",
                 "boom",
                 "beep",
@@ -44,7 +45,7 @@ class Audio:
         s = self.cache[name]
         if s:
             s.loop = loop
-            s.volume = self.volume(name)
+            s.volume = 0 if loop else self.volume(name) * (0.9 + 0.09 * (now % 1))
             if s.state != "play" or not loop:
                 s.play()
 
@@ -63,9 +64,11 @@ class Audio:
                 if not s or s.state != "play":
                     self.play(name, True)
                 else:
-                    s.volume = self.volume(name)
+                    s.volume = min(self.volume(name), s.volume + 0.032)
             elif s and s.state == "play":
-                s.stop()
+                s.volume = max(0, s.volume - 0.04)
+                if s.volume < 0.001:
+                    s.stop()
 
     def mute(self):
         self.focus = False

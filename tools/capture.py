@@ -15,7 +15,11 @@ from neon_clash.game import Command
 class Capture(NeonClash):
     def on_start(self):
         self.frames = self.walk()
-        self.folder = Path(os.getenv("SHOTS", "screenshots/" + LANG))
+        self.view.data["kit"] = [0] * 4
+        self.view.rules.arena = 0
+        self.view.random_map = False
+        self.view.rules.level = 1
+        self.folder = Path(os.getenv("SHOTS", "screenshots/reforged/" + LANG))
         self.folder.mkdir(exist_ok=True, parents=True)
         Clock.schedule_once(self.advance, 0.5)
 
@@ -24,6 +28,10 @@ class Capture(NeonClash):
             name = next(self.frames)
         except StopIteration:
             self.stop()
+            return
+
+        if os.getenv("SUBSET") and name not in os.environ["SUBSET"].split(","):
+            Clock.schedule_once(self.advance, 0)
             return
 
         def shot(dt):
@@ -44,6 +52,7 @@ class Capture(NeonClash):
         yield "language"
         v.set_language(LANG)
         v.menu()
+        v.data["recent"][2] = 0
         yield "menu"
         v.choose(0)
         yield "setup"
@@ -51,7 +60,9 @@ class Capture(NeonClash):
         yield "arenas"
         v.use_map()
         v.select()
+        v.pick(3)
         yield "tanks"
+        v.pick(0)
         v.menu()
         v.garage()
         yield "garage"
@@ -60,6 +71,13 @@ class Capture(NeonClash):
         yield "settings"
         v.tab = 1
         yield "controls"
+        v.tab = 3
+        yield "advanced"
+        v.editor(False)
+        yield "editor"
+        v.editor(True)
+        yield "shared-editor"
+        v.back()
         v.tab = 2
         yield "backup"
         from neon_clash.i18n import tr
@@ -84,6 +102,11 @@ class Capture(NeonClash):
         yield "lobby"
         v.menu()
         v.choose(1)
+        yield "shared-setup"
+        v.tutorial(True)
+        yield "shared-tutorial"
+        v.menu()
+        v.choose(1)
         v.select()
         v.confirm_kit()
         v.confirm_kit()
@@ -102,6 +125,34 @@ class Capture(NeonClash):
         for _ in range(321):
             m.step([Command(0.95, -0.35, 1, 0.2, True), v.bot(m)])
         yield "solo"
+        v.menu()
+        v.choose(0)
+        v.rules.arena = 2
+        v.rules.kind = 1
+        v.select()
+        v.pick(4)
+        v.confirm_kit()
+        from neon_clash.ai import Bot
+
+        pilots = [Bot(0, 2, 7), Bot(1, 2, 7)]
+        m2 = v.game
+        for _ in range(2600):
+            m2.step([b(m2) for b in pilots])
+            v.effects(m2.events)
+            v.fx.update(1 / 60)
+            if any(ev[0] == "boom" for ev in m2.events):
+                break
+        yield "impact"
+        v.menu()
+        v.rules.kind = 0
+        v.rules.arena = 0
+        v.choose(0)
+        v.select()
+        v.pick(0)
+        v.confirm_kit()
+        m = v.game
+        for _ in range(321):
+            m.step([Command(0.95, -0.35, 1, 0.2, True), v.bot(m)])
         v.pause()
         yield "pause"
         v.go("guide")

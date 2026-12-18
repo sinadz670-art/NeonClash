@@ -9,6 +9,27 @@ rng = np.random.default_rng(17)
 
 
 def save(name, w):
+    if name.startswith("shot") or name in {
+        "hit",
+        "boom",
+        "spark",
+        "ability",
+        "tap",
+        "bank",
+        "beep",
+        "break",
+        "shield",
+        "arm",
+        "win",
+        "loss",
+        "pickup",
+    }:
+        t = np.arange(len(w)) / sr
+        bass = 48 if name in ("shot1", "boom", "break") else 96 if name.startswith("shot") else 360
+        w = w * 0.79 + 0.21 * np.sin(2 * np.pi * (bass * t + 2.3 * (1 - np.exp(-19 * t)))) * np.exp(
+            -7 * t
+        )
+        w += np.pad(w[: -int(0.041 * sr)] * 0.14, (int(0.041 * sr), 0))
     with wave.open("assets/" + name + ".wav", "wb") as f:
         f.setparams((1, 2, sr, 0, "NONE", "NONE"))
         f.writeframes((np.tanh(w) * 25000).astype("<i2").tobytes())
@@ -37,6 +58,7 @@ for i in range(6):
         * 0.6,
     )
 for name, hz, d, f, n in [
+    ("shield", 427, 0.37, 930, 0.08),
     ("hit", 96, 0.22, 110, 0.7),
     ("boom", 43, 0.85, 140, 1),
     ("spark", 430, 0.1, 300, 0.6),
@@ -60,7 +82,10 @@ for name, notes in [
     )
 t = np.arange(sr) / sr
 save(
-    "drive", 0.15 * np.sin(2 * np.pi * 57 * t + np.sin(2 * np.pi * 8 * t)) + 0.035 * rng.normal(size=sr)
+    "drive",
+    0.15 * np.sin(2 * np.pi * 57 * t + np.sin(2 * np.pi * 8 * t))
+    + 0.012 * rng.normal(size=sr)
+    + 0.056 * np.sin(2 * np.pi * 114 * t) * (1 + 0.5 * np.sin(2 * np.pi * 12 * t)),
 )
 for mode in ("battle", "menu"):
     beat = 0.5 if mode == "battle" else 0.625

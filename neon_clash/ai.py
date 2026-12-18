@@ -4,6 +4,7 @@ from functools import lru_cache
 from heapq import heappop, heappush
 from math import atan2, cos, hypot, sin
 from random import Random
+from typing import NamedTuple
 
 from .content import SPAWNS, H, R, W
 from .game import Command
@@ -70,10 +71,29 @@ def bank(t, p, boxes):
     return None
 
 
+class Tactic(NamedTuple):
+    name: str
+    distance: int
+    retreat: float
+    pickup: int
+    lead: float
+
+
+TACTICS = (
+    Tactic("attacker", -48, 0.19, -30, 0.94),
+    Tactic("controller", 35, 0.48, 5, 1),
+    Tactic("flanker", 18, 0.32, 10, 1.04),
+    Tactic("precision", 65, 0.36, -10, 1.13),
+    Tactic("collector", 0, 0.38, 93, 1),
+    Tactic("balanced", 0, 0.30, 0, 1),
+)
+
+
 class Bot:
     def __init__(self, side, level, seed=42):
         self.side = side
         self.level = level
+        self.profile = TACTICS[(seed + side * 3) % len(TACTICS)]
         self.next = 0
         self.cmd = Command()
         self.rng = Random(seed * 2 + side)
@@ -94,7 +114,8 @@ class Bot:
         delay = (24, 14, 9, 6)[level] + self.rng.randrange(3)
         self.next = m.tick + delay
         t = m.players[self.side]
-        e = m.players[1 - self.side]
+        e = next(m.opponents(self.side))
+        style = self.profile
         if not t.hp:
             return Command()
         seen = not e.hidden and e.hp > 0
@@ -106,7 +127,9 @@ class Bot:
         dx = x - t.x
         dy = y - t.y
         dist = hypot(dx, dy)
-        lead = min(0.55, dist / t.spec.velocity) * (0, 0.35, 0.72, 0.92)[level] if seen else 0
+        lead = (
+            min(0.55, style.lead * dist / t.spec.velocity) * (0, 0.35, 0.72, 0.92)[level] if seen else 0
+        )
         aim = (x + lead * e.vx, y + lead * e.vy)
         los = seen and visible(t.pos, (x, y), m.boxes)
         shoot = los or (seen and visible(t.pos, (x, y), m.map.blocks))
@@ -121,13 +144,22 @@ class Bot:
         self.state = "Pursue" if seen else "Search"
         goal = self.memory
         ux, uy = unit(dx, dy)
-        if los and dist < (160, 210, 240, 280)[level]:
+        if los and dist < (160, 210, 240, 280)[level] + style.distance:
             self.state = "Attack"
             sign = 1 if (m.tick // 76 + self.side) % 2 else -1
-            back = dist < 95 or t.hp < t.spec.hp * 0.3
+            back = dist < 95 or t.hp < t.spec.hp * style.retreat
             if back:
                 self.state = "Retreat"
             goal = (t.x - sign * uy * 115 - ux * back * 85, t.y + sign * ux * 115 - uy * back * 85)
+        if level >= 2 and seen and not los and style.name == "flanker" and dist < 490:
+            flank = [
+                p
+                for p in m.map.pads
+                if visible(p, self.memory, m.boxes) and visible(t.pos, p, m.boxes, R)
+            ]
+            if flank:
+                goal = min(flank, key=lambda p: hypot(t.x - p[0], t.y - p[1]))
+                self.state = "Flank"
         if level and t.reload > 0.4 and t.hp < 0.45 * t.spec.hp and los:
             cover = [p for p in m.map.pads if not visible(p, self.memory, m.boxes)]
             if cover:
@@ -136,8 +168,10 @@ class Bot:
         if level and m.items:
 
             def utility(p):
-                return (330 if p[2] == 0 and t.hp < t.spec.hp * 0.72 else 120 + 30 * level) - hypot(
-                    p[0] - t.x, p[1] - t.y
+                return (
+                    style.pickup
+                    + (330 if p[2] == 0 and t.hp < t.spec.hp * 0.72 else 120 + 30 * level)
+                    - hypot(p[0] - t.x, p[1] - t.y)
                 )
 
             pickup = max(m.items, key=utility)
@@ -169,6 +203,8 @@ class Bot:
                     and visible((b.x, b.y), t.pos, m.boxes)
                 ):
                     s = 90 if off > 0 else -90
+                    if not visible(t.pos, (t.x - ny * s, t.y + nx * s), m.boxes, R):
+                        s = -s
                     goal = t.x - ny * s, t.y + nx * s
                     self.state = "Dodge"
                     break

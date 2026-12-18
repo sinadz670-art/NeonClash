@@ -1,4 +1,5 @@
 @echo off
+title NEON CLASH 1.1.0 - REFORGED
 cd /d "%~dp0"
 if not exist .venv\Scripts\python.exe (
   py -3.14 -m venv .venv || exit /b 1

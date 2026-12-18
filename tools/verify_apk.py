@@ -8,7 +8,7 @@ import tarfile
 
 
 def verify():
-    path = Path("dist/neonclash-1.0.1-arm64-v8a-debug.apk")
+    path = Path("dist/neonclash-1.1.0-arm64-v8a-debug.apk")
     with zipfile.ZipFile(path) as apk:
         assert apk.testzip() is None
         assert {k.split("/")[1] for k in apk.namelist() if k.startswith("lib/")} == {"arm64-v8a"}

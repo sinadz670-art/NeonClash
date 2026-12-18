@@ -1,5 +1,6 @@
 """Bounded LAN transport. Only worker threads touch sockets."""
 
+from collections import deque
 import ipaddress
 import secrets
 import select
@@ -94,6 +95,7 @@ class Link:
         self.found = {}
         self.connected = False
         self.rtt = 0
+        self.samples = deque(maxlen=12)
         self.sid = secrets.token_hex(12) if role == "host" else ""
         self.key = secrets.token_hex(16)
         self.owner = None
@@ -179,7 +181,8 @@ class Link:
                         except ERRORS:
                             pass
                         self.connected = False
-                        self.status_key = "net.dropped" if self.owner else "net.waiting"
+                        if self.status_key != "net.version":
+                            self.status_key = "net.dropped" if self.owner else "net.waiting"
 
     def join(self):
         if not valid_ip(self.ip):
@@ -193,8 +196,13 @@ class Link:
                 if isinstance(e, PermissionError):
                     self.status_key = "net.denied"
                     return
+                if isinstance(e, TimeoutError):
+                    self.status_key = "net.timeout"
+                    self.stop.wait(0.8)
+                    continue
                 if isinstance(e, ValueError):
-                    self.status_key = "net.changed"
+                    if self.status_key != "net.version":
+                        self.status_key = "net.changed"
                     return
             self.connected = False
             if not self.stop.is_set():
@@ -214,6 +222,9 @@ class Link:
             buf += data
         hello, buf = buf.split(b"\n", 1)
         ver, sid, key = array(decode(hello), 3)
+        if ver != VERSION:
+            self.status_key = "net.version"
+            raise ValueError()
         check(ver == VERSION and type(sid) is str and type(key) is str)
         if host:
             check(
@@ -229,6 +240,7 @@ class Link:
         list(drain(self.inbox))
         self.cut.clear()
         self.connected = True
+        self.samples.clear()
         self.status_key = "net.connected"
         sent = rx = 0
         echo = 0
@@ -274,6 +286,8 @@ class Link:
                 echo = stamp
                 if ack:
                     self.rtt = max(1, min(999, int(last * 1000) - ack))
+                if ack:
+                    self.samples.append(self.rtt)
                 if obj == "close":
                     self.status_key = "net.closed"
                     if host:
