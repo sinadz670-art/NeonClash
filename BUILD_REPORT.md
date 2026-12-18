@@ -1,3 +1,27 @@
+# Android verification · REFORGED 1.1.0
+
+Built 18 December 2026 with the existing neonclash-build Linux container, cached SDK 36, NDK 28c, Python-for-Android, Python 3.14.2 and Kivy 2.3.1. Run the existing Windows build script with Docker Desktop running. The stage allowlist copies the original game only. A first shell invocation stopped before Buildozer because a script had Windows line endings. Restoring LF fixed it. One Gradle assembly succeeded.
+
+| APK field | Observed value |
+| --- | --- |
+| Artifact | dist/neonclash-1.1.0-arm64-v8a-debug.apk |
+| Size | 31,129,865 bytes |
+| Package | games.aftergrid.neonclash |
+| Version name and code | 1.1.0 / 102410100 |
+| Minimum / target | 24 / 36 |
+| ABI | arm64-v8a only |
+| Permissions | INTERNET and VIBRATE |
+| APK SHA-256 | bd3796200d4836bf611783088f69a86beed4072804c6cf79bde687746b379953 |
+| Debug certificate SHA-256 | 185a315402f092f62ad282bb34fa0e8eb45538d29387ef590272573f7d298605 |
+
+apksigner verified APK Signature Scheme v2. Both preserved original builds reported the same certificate and package, with codes 102410000 and 102410001. An in-place update over those builds is expected. A differently signed install is incompatible. The debug key remains in the existing build environment and is excluded from delivery. This is a local debug build.
+
+aapt read the packaged manifest. zipalign checked both standard 4-byte alignment and -P 16 4. unzip -tq and Python ZIP CRC checks passed. tools.verify_apk compared all 86 assets byte for byte, checked game bytecode, the Python bundle and ARM64 ELF headers. No custom edition paths appeared in the private payload. Android API 36 uses INTERNET for LAN sockets under default settings. Reassess local network access before targeting 37. See [Android local network permissions](https://developer.android.com/privacy-and-security/local-network-permission).
+
+No device appeared in adb devices -l. Installation, platform runtime and 16 KiB hardware behavior remain unverified. The dedicated build container was stopped after verification. No other containers were running. No Windows, WSL or Docker configuration was changed.
+
+---
+
 # Android build report · 1.0.1
 
 Built on 16 December 2026, Tehran time, on Windows using Docker Desktop and its WSL2 Linux engine. The Ubuntu 24.04 container used the native Linux filesystem at /game. The source was mounted read-only, with a separate writable output mount for dist. No release signing identity was supplied. The artifact is a development APK signed by the local Android Debug key.

@@ -28,3 +28,8 @@ Run `.\launch.cmd` and `.\launch.cmd guest` in two terminals. Use the same Nearb
 - Use matching protocol versions. Automatic reconnection uses the original address and the same live session. If an IP changes, a process is killed, or the room closes, create a new room.
 - This build targets API 36. If local socket access is denied, the UI can display an access or connection error. Check Wi-Fi and system restrictions. Solo and same-device play do not require sockets.
 
+## REFORGED
+
+Use **Practice together** in Two Players. Both players move, both fire and then each activates a skill. The drill awards no XP. Advanced settings hold player-two sensitivity, the firing toggle and layout editor. A shared layout moves both sets of pads together.
+
+The lobby continuously tests the link with existing timestamp echoes. Its median uses up to 12 recent samples and includes application scheduling. A timeout is a reason to check both phones’ networks. It cannot prove the phones are on different subnets. Check matching versions and host IP if discovery fails. A live session can resume after a short interruption. Closing the host ends the room. Use 1.1.0 on both devices for matching balance and ability totals.

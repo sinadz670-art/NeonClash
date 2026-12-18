@@ -33,3 +33,8 @@ wire.py converts typed records to compact arrays and validates input ranges, fla
 
 Network services are constructed only by Nearby actions. Explicit departure closes the link. Backgrounding clears controls and interrupts the session for reconnection. Long process suspension, IP changes and app termination may require a new room.
 
+## REFORGED boundaries
+
+Match.teams maps stable player IDs to team IDs. Area damage and AI query opponents. Bot selects an immutable Tactic from the seed. Match.uses survives rounds. Room sends cumulative counts in a trailing protocol-1 event so a later snapshot repairs lost effects. Translated strings never enter decisions or packets. Command inputs still cross the simulation boundary at fixed steps.
+
+Store keeps schema 2 with optional recent and layouts fields. Existing quality values 0 and 1 retain Low and High. Value 2 selects Medium. Controls validates custom positions each layout and mirrors shared pads. The editor uses physical axes even in Persian. See [roadmap](ROADMAP.md) for remaining two-player boundaries.

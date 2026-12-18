@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 · REFORGED · 2026-12-18
+
+- Quick Battle, remembered choices, hangar presentation, equipped comparison markers, refreshed six-class sprites and ten baked arenas.
+- Added an editor with separate solo/LAN and shared presets, assisted or manual release fire, floating movement, handedness, independent shared sensitivity and a two-player practice drill.
+- Added HUD scaling, reduced flashes, a third graphics level, directional hit cues, smoke, scorch marks, shield impacts, layered PCM and music fades.
+- Tuned acceleration, braking and three reloads. Added six tactical profiles, more deliberate dodges and flank selection.
+- Added LAN diagnostics, a rolling heartbeat median, synchronized ability totals, score reveal and achievement counts. Retained schema 2 defaults, protocol 1 and both languages.
+
 ## 1.0.1 · 2026-12-16
 
 - Added English and Persian in one APK, a bilingual first-launch screen, and immediate switching in Settings. Existing profiles prompt once and keep their progress.

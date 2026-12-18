@@ -1,13 +1,13 @@
-# NEON CLASH 1.0.1
+# NEON CLASH 1.1.0 — REFORGED
 
 A landscape, offline tank duel for ARM64 Android and Windows. Play a bot, share one touchscreen, or host a nearby match over Wi-Fi. No accounts, ads, analytics or internet services are used in play.
 
-![English menu](screenshots/en/menu.png)
-![منوی فارسی](screenshots/fa/menu.png)
+![English menu](screenshots/reforged/en/menu.png)
+![منوی فارسی](screenshots/reforged/fa/menu.png)
 
 ## Language · زبان بازی
 
-The first launch of 1.0.1 asks you to choose **English** or **فارسی**, including when upgrading an existing profile. The middle button on the bottom row of every Settings tab switches immediately and saves your choice. You can also switch from a paused match. The pause menu includes a power-up guide.
+A profile without a saved language prompts for **English** or **فارسی**. Upgrading from 1.0.1 preserves that choice. The middle button on the bottom row of every Settings tab switches immediately and saves your choice. You can also switch from a paused match. The pause menu includes a power-up guide.
 
 در اولین اجرا، زبان بازی را انتخاب کنید. برای تغییر زبان در هر زمان، به تنظیمات بروید و روی دکمهٔ وسط ردیف پایین بزنید. انتخاب شما ذخیره می‌شود. در منوی توقف بازی، راهنمای تقویت‌کننده‌ها را هم می‌بینید.
 
@@ -15,18 +15,18 @@ The first launch of 1.0.1 asks you to choose **English** or **فارسی**, incl
 
 English and Persian players can share a LAN room. Each device displays its own language. Map geometry, pad placement and movement stay the same.
 
-[English captures](screenshots/en/) · [تصاویر فارسی](screenshots/fa/) · [APK checksums](dist/android.sha256)
+[English captures](screenshots/reforged/en/) · [تصاویر فارسی](screenshots/reforged/fa/) · [APK checksums](dist/android.sha256)
 
 ## Play on Android
 
-Use the separately delivered `dist/neonclash-1.0.1-arm64-v8a-debug.apk` on an ARM64 device running Android 7.0 or later. This is a debug-signed build. Transfer it to the phone and open it with the Android package installer, or use ADB on an authorized test device.
+Use the separately delivered `dist/neonclash-1.1.0-arm64-v8a-debug.apk` on an ARM64 device running Android 7.0 or later. This is a debug-signed build. Transfer it to the phone and open it with the Android package installer, or use ADB on an authorized test device.
 
 ```powershell
-adb install -r .\dist\neonclash-1.0.1-arm64-v8a-debug.apk
+adb install -r .\dist\neonclash-1.1.0-arm64-v8a-debug.apk
 adb shell am start -n games.aftergrid.neonclash/org.kivy.android.PythonActivity
 ```
 
-For the supplied 1.0.0 APK, install over the existing app to keep progress. The two builds have the same package ID and debug signer. Avoid uninstalling or clearing data. No phone or emulator was available during this build. See [build verification](BUILD_REPORT.md) before distributing.
+For the supplied 1.0.0 and 1.0.1 APKs, install over the existing app to keep progress. All three builds have the same package ID and debug signer. Avoid uninstalling or clearing data. No phone or emulator was available during this build. See [build verification](BUILD_REPORT.md) before distributing.
 
 ## Play on Windows
 
@@ -48,6 +48,16 @@ The launcher uses Python 3.14 and a project-local virtual environment. First-tim
 | Pause or back | Esc | Esc |
 
 On a phone, drag the movement pad and aim independently. Dragging the reticle fires continuously. Holding its center uses assisted aim when enabled. The lightning icon activates the class ability. The smaller spiked circle drops a mine. In Two Players, each end of the phone has its own pads. The face-to-face option swaps the right-side pad positions. If touch input feels cramped, adjust joystick size, sensitivity and dead zone under Settings. Start with **How to Play** for a guided exercise.
+
+## REFORGED controls
+
+**Quick Battle** starts a solo duel with your equipped vehicle, current rules, arena and difficulty. Arena, shuffle, difficulty and the last confirmed mode survive a restart. The gold ticks on tank selection compare against your equipped tank. Garage paint remains cosmetic.
+
+Use **Settings → Advanced → Edit controls**. Choose Solo and Nearby or Same device, drag a pad, then tap Done. A shared pad moves its opposite partner. Invalid locations are rejected. An incompatible saved layout falls back to the preset until the size or orientation fits again. Left-handed mode exchanges the solo or LAN controls. Floating movement recenters near the move pad. Turn Fire while aiming off to aim with the stick and fire once on release when the weapon is ready. Holding center requires assist for targeting. Keyboard and mouse still fire normally.
+
+در تنظیمات، بخش «پیشرفته» را باز کنید و «چیدمان کنترل‌ها» را بزنید. برای بازی دونفره روی یک گوشی، جابه‌جایی هر دکمه، دکمهٔ بازیکن مقابل را هم جابه‌جا می‌کند. اگر «شلیک هنگام نشانه‌گیری» خاموش باشد، با رها کردن دسته شلیک می‌کنید. برای تمرین، از صفحهٔ تنظیم نبرد دونفره «تمرین دونفره» را انتخاب کنید.
+
+[Visual comparisons](screenshots/reforged/compare/) · [Performance](PERFORMANCE_REPORT.md) · [Balance](BALANCE_REPORT.md) · [Device checklist](ANDROID_MANUAL_TEST_CHECKLIST.md) · [Roadmap](docs/ROADMAP.md)
 
 ## Build a duel
 
@@ -87,7 +97,7 @@ Use Python 3.14. Install the test requirements in the local virtual environment.
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m pytest -q -m "not graphics"
-.\.venv\Scripts\python.exe -m tools.tournament 300
+.\.venv\Scripts\python.exe -m tools.tournament 600
 .\.venv\Scripts\python.exe -m tools.lan_check
 $env:REVERSE_LAN = "1"
 .\.venv\Scripts\python.exe -m tools.lan_check

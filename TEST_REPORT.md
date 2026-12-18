@@ -1,3 +1,31 @@
+# REFORGED verification · 18 December 2026
+
+Windows desktop, isolated QA profiles. The 1.0.1 baseline passed 87 tests in 11.24 s. The final complete run passed **111 tests in 9.54 s**, zero failed or skipped. The existing suite remained intact. Ruff F checks passed. An early new snapshot test compared unrounded floats against four-decimal wire data. It now compares the complete canonical wire records.
+
+## Coverage and limits
+
+- Added 24 cases covering layout sizes and symmetry, rejection of unsafe positions, floating origin, release fire, cancellation, four held controls, independent sensitivity, Persian editor dispatch, Quick Battle, shared practice, particle cleanup, quality levels, old profile defaults, backups, audio sample bounds, team filtering, shield events, bot dodge and reaction, and delayed snapshots.
+- The seeded networking test injects reordered and duplicate snapshots, variable delay, omissions and a 149-tick gap at the application layer. The existing socket tests separately cover disconnection, recovery, stale input, rematch, invalid messages and shutdown. Physical Wi-Fi interference was not simulated.
+- Two actual Kivy processes completed two Foundry matches in each language direction over loopback. English host and Persian guest agreed on P2 wins at ticks 478 and 511. Persian host and English guest agreed on P1 wins at ticks 448 and 528 and on both ability counts. Run tools.lan_check with REVERSE_LAN=1 for the latter.
+- Python 3.14 on Windows executed extracted bytecode from all three original APKs in isolated processes. Both earlier versions wrote sample profiles and backups with 981 XP, six badges, an unlocked kit, history, stats and custom settings. 1.1.0 loaded, saved, reopened and restored each successfully, including Persian from 1.0.1. Its packaged simulation completed a duel in 506 ticks. No live user profile was used.
+- All 349 catalog entries per language pass coverage, substitution and rendering tests. Wave peaks stayed within 25,000 in 16-bit PCM. Playback mixing and physical speakers need listening tests.
+
+## Three visual passes
+
+1. Compared the original menu, garage, combat and results to new Kivy exports. Added opaque backing to the loadout above Quick Battle and the garage ability label. Gold comparison marks gained an explanation.
+2. Inspected shared and solo framing, shot trails, smoke and hazard differentiation. Lifted arena floor illumination, enlarged tanks and labels, separated practice guidance from Pause and retained mirrored physical controls.
+3. Inspected Persian text and English layouts on larger canvases. Shortened shared prompts and moved them below the wide arena. Reviewed final representative output at 1280×720, 1920×1080, 2160×1080, 2340×1080 and 2400×1080.
+
+[Captures](screenshots/reforged/) include 28 PNGs per language at 720p, 14 each at four larger sizes, plus eight [paired comparisons](screenshots/reforged/compare/). These are actual app canvases from scripted sessions. XP, class choices and simulation times can differ. The home screen also serves as mode selection. The [35.7-second preview](dist/reforged-preview.mp4) is silent H.264, 1280×720 at 30 FPS, recorded from the Kivy canvas with bot inputs, skipped countdowns and scene cuts. The optional encoder is a desktop tool only.
+
+[Performance](PERFORMANCE_REPORT.md) · [Balance](BALANCE_REPORT.md) · [Android checklist](ANDROID_MANUAL_TEST_CHECKLIST.md)
+
+## Scope limits
+
+No Android device or emulator was connected. Hardware multitouch, phone performance, audio focus, real hotspot behavior and in-place installation remain open. The camera remains shared and fixed in scale per viewport. Baked lighting and bounded canvas effects replace the need for new shader support. Garage previews show cosmetic trails, rounds and moving turrets. Full ability demonstrations are available during play only. Statistics retain the previous layout, with updated shared styling. The simulation still runs duel rules. Team filtering and tactic records are preparatory work only.
+
+---
+
 # NEON CLASH verification
 
 ## 1.0.1 · 16 December 2026
